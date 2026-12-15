@@ -1,0 +1,4074 @@
+<!DOCTYPE html>
+<html lang="en" class="Internet-Draft">
+<head>
+<meta charset="utf-8">
+<meta content="Common,Latin" name="scripts">
+<meta content="initial-scale=1.0" name="viewport">
+<title>Extensible Provisioning Protocol (EPP) Mapping for Agent Identity and Handle Objects</title>
+<meta content="Christopher Drake" name="author">
+<meta content="
+       
+        This document describes an Extensible Provisioning
+        Protocol (EPP) mapping for the provisioning and management
+        of agent identity objects and handle objects stored in the
+        authoritative AIRS repository, as defined by the Agent
+        Identity Registry System architecture.  Specified in
+        Extensible Markup Language (XML), these mappings define
+        the interface between Registrars and the production Registry
+        Operator for identities of autonomous entities.
+       
+       
+        The mapping defines two objects: a permanent,
+        non-expiring Agent Identity object keyed by a
+        server-allocated canonical identifier, and a renewable,
+        expiring Handle object that provides a human-readable
+        alias.  It adds one registry function with no domain-name
+        analogue: cross-Registrar uniqueness enforcement of enrolled anchor
+        identifiers, including the scarce-anchor invariant where
+        the parent architecture defines one.  Transfer authorization uses a
+        actor-signed proof from an enrolled operational proof key in
+        place of authorization-information passwords.
+       
+    " name="description">
+<meta content="xml2rfc 3.31.0" name="generator">
+<meta content="EPP" name="keyword">
+<meta content="provisioning" name="keyword">
+<meta content="registry" name="keyword">
+<meta content="registrar" name="keyword">
+<meta content="REGEXT" name="keyword">
+<meta content="agent identity" name="keyword">
+<meta content="AI agents" name="keyword">
+<meta content="hardware attestation" name="keyword">
+<meta content="TPM" name="keyword">
+<meta content="PIV" name="keyword">
+<meta content="Sybil resistance" name="keyword">
+<meta content="URN" name="keyword">
+<meta content="robot identity" name="keyword">
+<meta content="draft-drake-agent-identity-epp-02" name="ietf.draft">
+<!-- Generator version information:
+  xml2rfc 3.31.0
+    Python 3.9.18
+    ConfigArgParse 1.9.0
+    google-i18n-address 3.1.1
+    intervaltree 3.2.1
+    Jinja2 3.1.6
+    lxml 6.1.3
+    platformdirs 4.4.0
+    pycountry 24.6.1
+    PyYAML 6.0.3
+    requests 2.32.5
+    wcwidth 0.9.4
+-->
+<link href="draft-drake-agent-identity-epp-02.xml" rel="alternate" type="application/rfc+xml">
+<link href="#copyright" rel="license">
+<style type="text/css">/*
+
+  NOTE: Changes at the bottom of this file overrides some earlier settings.
+
+  Once the style has stabilized and has been adopted as an official RFC style,
+  this can be consolidated so that style settings occur only in one place, but
+  for now the contents of this file consists first of the initial CSS work as
+  provided to the RFC Formatter (xml2rfc) work, followed by itemized and
+  commented changes found necessary during the development of the v3
+  formatters.
+
+*/
+
+/* fonts */
+@import url('https://static.ietf.org/fonts/noto-sans/import.css'); /* Sans-serif */
+@import url('https://static.ietf.org/fonts/noto-serif/import.css'); /* Serif (print) */
+@import url('https://static.ietf.org/fonts/roboto-mono/import.css'); /* Monospace */
+
+:root {
+  --font-sans: 'Noto Sans', Arial, Helvetica, sans-serif;
+  --font-serif: 'Noto Serif', 'Times', 'Times New Roman', serif;
+  --font-mono: 'Roboto Mono', Courier, 'Courier New', monospace;
+}
+
+@viewport {
+  zoom: 1.0;
+}
+@-ms-viewport {
+  width: extend-to-zoom;
+  zoom: 1.0;
+}
+/* general and mobile first */
+html {
+}
+body {
+  max-width: 90%;
+  margin: 1.5em auto;
+  color: #222;
+  background-color: #fff;
+  font-size: 14px;
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  scroll-behavior: smooth;
+  overflow-wrap: break-word;
+}
+.ears {
+  display: none;
+}
+
+/* headings */
+#title, h1, h2, h3, h4, h5, h6 {
+  margin: 1em 0 0.5em;
+  font-weight: bold;
+  line-height: 1.3;
+}
+#title {
+  clear: both;
+  border-bottom: 1px solid #ddd;
+  margin: 0 0 0.5em 0;
+  padding: 1em 0 0.5em;
+}
+.author {
+  padding-bottom: 4px;
+}
+h1 {
+  font-size: 26px;
+  margin: 1em 0;
+}
+h2 {
+  font-size: 22px;
+  margin-top: -20px;  /* provide offset for in-page anchors */
+  padding-top: 33px;
+}
+h3 {
+  font-size: 18px;
+  margin-top: -36px;  /* provide offset for in-page anchors */
+  padding-top: 42px;
+}
+h4 {
+  font-size: 16px;
+  margin-top: -36px;  /* provide offset for in-page anchors */
+  padding-top: 42px;
+}
+h5, h6 {
+  font-size: 14px;
+}
+#n-copyright-notice {
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 1em;
+  margin-bottom: 1em;
+}
+/* general structure */
+p {
+  padding: 0;
+  margin: 0 0 1em 0;
+  text-align: left;
+}
+div, span {
+  position: relative;
+}
+div {
+  margin: 0;
+}
+.alignRight.art-text {
+  background-color: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 3px;
+  padding: 1em 1em 0;
+  margin-bottom: 1.5em;
+}
+.alignRight.art-text pre {
+  padding: 0;
+}
+.alignRight {
+  margin: 1em 0;
+}
+.alignRight > *:first-child {
+  border: none;
+  margin: 0;
+  float: right;
+  clear: both;
+}
+.alignRight > *:nth-child(2) {
+  clear: both;
+  display: block;
+  border: none;
+}
+svg {
+  display: block;
+}
+@media print {
+  svg {
+    max-height: 850px;
+    max-width: 660px;
+  }
+}
+svg[font-family~="serif" i], svg [font-family~="serif" i] {
+  font-family: var(--font-serif);
+}
+svg[font-family~="sans-serif" i], svg [font-family~="sans-serif" i] {
+  font-family: var(--font-sans);
+}
+svg[font-family~="monospace" i], svg [font-family~="monospace" i] {
+  font-family: var(--font-mono);
+}
+.alignCenter.art-text {
+  background-color: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 3px;
+  padding: 1em 1em 0;
+  margin-bottom: 1.5em;
+}
+.alignCenter.art-text pre {
+  padding: 0;
+}
+.alignCenter {
+  margin: 1em 0;
+}
+.alignCenter > *:first-child {
+  display: table;
+  border: none;
+  margin: 0 auto;
+}
+
+/* lists */
+ol, ul {
+  padding: 0;
+  margin: 0 0 1em 2em;
+}
+ol ol, ul ul, ol ul, ul ol {
+  margin-left: 1em;
+}
+li {
+  margin: 0 0 0.25em 0;
+}
+.ulCompact li {
+  margin: 0;
+}
+ul.empty, .ulEmpty {
+  list-style-type: none;
+}
+ul.empty li, .ulEmpty li {
+  margin-top: 0.5em;
+}
+ul.ulBare, li.ulBare {
+  margin-left: 0em !important;
+}
+ul.compact, .ulCompact,
+ol.compact, .olCompact {
+  line-height: 100%;
+  margin: 0 0 0 2em;
+}
+
+/* definition lists */
+dl {
+}
+dl > dt {
+  float: left;
+  margin-right: 1em;
+}
+/* 
+dl.nohang > dt {
+  float: none;
+}
+*/
+dl > dd {
+  margin-bottom: .8em;
+  min-height: 1.3em;
+}
+dl.compact > dd, .dlCompact > dd {
+  margin-bottom: 0em;
+}
+dl > dd > dl {
+  margin-top: 0.5em;
+  margin-bottom: 0em;
+}
+
+/* links */
+a {
+  text-decoration: none;
+}
+a[href] {
+  color: #22e; /* Arlen: WCAG 2019 */
+}
+a[href]:hover {
+  background-color: #f2f2f2;
+}
+figcaption a[href],
+a[href].selfRef {
+  color: #222;
+}
+/* XXX probably not this:
+a.selfRef:hover {
+  background-color: transparent;
+  cursor: default;
+} */
+
+/* Figures */
+tt, code, pre {
+  background-color: #f9f9f9;
+  font-family: var(--font-mono);
+}
+pre {
+  border: 1px solid #eee;
+  margin: 0;
+  padding: 1em;
+}
+img {
+  max-width: 100%;
+}
+figure {
+  margin: 0;
+}
+figure blockquote {
+  margin: 0.8em 0.4em 0.4em;
+}
+figcaption {
+  font-style: italic;
+  margin: 0 0 1em 0;
+}
+@media screen {
+  pre {
+    overflow-x: auto;
+    max-width: 100%;
+    max-width: calc(100% - 22px);
+  }
+}
+
+/* aside, blockquote */
+aside, blockquote {
+  margin-left: 0;
+  padding: 1.2em 2em;
+}
+blockquote {
+  background-color: #f9f9f9;
+  color: #111; /* Arlen: WCAG 2019 */
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  margin: 1em 0;
+}
+blockquote > *:last-child {
+  margin-bottom: 0;
+}
+cite {
+  display: block;
+  text-align: right;
+  font-style: italic;
+}
+.xref {
+  overflow-wrap: normal;
+}
+
+/* tables */
+table {
+  width: 100%;
+  margin: 0 0 1em;
+  border-collapse: collapse;
+  border: 1px solid #eee;
+}
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5em 0.75em;
+}
+th {
+  text-align: left;
+  background-color: #e9e9e9;
+}
+tr:nth-child(2n+1) > td {
+  background-color: #f5f5f5;
+}
+table caption {
+  font-style: italic;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+table p {
+  /* XXX to avoid bottom margin on table row signifiers. If paragraphs should
+     be allowed within tables more generally, it would be far better to select on a class. */
+  margin: 0;
+}
+
+/* pilcrow */
+a.pilcrow {
+  color: #666; /* Arlen: AHDJ 2019 */
+  text-decoration: none;
+  visibility: hidden;
+  user-select: none;
+  -ms-user-select: none;
+  -o-user-select:none;
+  -moz-user-select: none;
+  -khtml-user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+@media screen {
+  aside:hover > a.pilcrow,
+  p:hover > a.pilcrow,
+  blockquote:hover > a.pilcrow,
+  div:hover > a.pilcrow,
+  li:hover > a.pilcrow,
+  pre:hover > a.pilcrow {
+    visibility: visible;
+  }
+  a.pilcrow:hover {
+    background-color: transparent;
+  }
+}
+
+/* misc */
+hr {
+  border: 0;
+  border-top: 1px solid #eee;
+}
+.bcp14 {
+  font-variant: small-caps;
+}
+
+.role {
+  font-variant: all-small-caps;
+}
+
+/* info block */
+#identifiers {
+  margin: 0;
+  font-size: 0.9em;
+}
+#identifiers dt {
+  width: 3em;
+  clear: left;
+}
+#identifiers dd {
+  float: left;
+  margin-bottom: 0;
+}
+/* Fix PDF info block run off issue */
+@media print {
+  #identifiers dd {
+    max-width: 100%;
+  }
+}
+#identifiers .authors .author {
+  display: inline-block;
+  margin-right: 1.5em;
+}
+#identifiers .authors .org {
+  font-style: italic;
+}
+
+/* The prepared/rendered info at the very bottom of the page */
+.docInfo {
+  color: #666; /* Arlen: WCAG 2019 */
+  font-size: 0.9em;
+  font-style: italic;
+  margin-top: 2em;
+}
+.docInfo .prepared {
+  float: left;
+}
+.docInfo .prepared {
+  float: right;
+}
+
+/* table of contents */
+#toc  {
+  padding: 0.75em 0 2em 0;
+  margin-bottom: 1em;
+}
+nav.toc ul {
+  margin: 0 0.5em 0 0;
+  padding: 0;
+  list-style: none;
+}
+nav.toc li {
+  line-height: 1.3em;
+  margin: 0.75em 0;
+  padding-left: 1.2em;
+  text-indent: -1.2em;
+}
+/* references */
+.references dt {
+  text-align: right;
+  font-weight: bold;
+  min-width: 7em;
+}
+.references dd {
+  margin-left: 8em;
+  overflow: auto;
+}
+
+.refInstance {
+  margin-bottom: 1.25em;
+}
+
+.refSubseries {
+  margin-bottom: 1.25em;
+}
+
+.references .ascii {
+  margin-bottom: 0.25em;
+}
+
+/* index */
+.index ul {
+  margin: 0 0 0 1em;
+  padding: 0;
+  list-style: none;
+}
+.index ul ul {
+  margin: 0;
+}
+.index li {
+  margin: 0;
+  text-indent: -2em;
+  padding-left: 2em;
+  padding-bottom: 5px;
+}
+.indexIndex {
+  margin: 0.5em 0 1em;
+}
+.index a {
+  font-weight: 700;
+}
+/* make the index two-column on all but the smallest screens */
+@media (min-width: 600px) {
+  .index ul {
+    -moz-column-count: 2;
+    -moz-column-gap: 20px;
+  }
+  .index ul ul {
+    -moz-column-count: 1;
+    -moz-column-gap: 0;
+  }
+}
+
+/* authors */
+address.vcard {
+  font-style: normal;
+  margin: 1em 0;
+}
+
+address.vcard .nameRole {
+  font-weight: 700;
+  margin-left: 0;
+}
+address.vcard .label {
+  font-family: var(--font-sans);
+  margin: 0.5em 0;
+}
+address.vcard .type {
+  display: none;
+}
+.alternative-contact {
+  margin: 1.5em 0 1em;
+}
+hr.addr {
+  border-top: 1px dashed;
+  margin: 0;
+  color: #ddd;
+  max-width: calc(100% - 16px);
+}
+
+/* temporary notes */
+.rfcEditorRemove::before {
+  position: absolute;
+  top: 0.2em;
+  right: 0.2em;
+  padding: 0.2em;
+  content: "The RFC Editor will remove this note";
+  color: #9e2a00; /* Arlen: WCAG 2019 */
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+}
+.rfcEditorRemove {
+  position: relative;
+  padding-top: 1.8em;
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+  border-radius: 3px;
+}
+.cref {
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+  padding: 2px 4px;
+}
+.crefSource {
+  font-style: italic;
+}
+/* alternative layout for smaller screens */
+@media screen and (max-width: 1023px) {
+  body {
+    padding-top: 2em;
+  }
+  #title {
+    padding: 1em 0;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  h2 {
+    font-size: 20px;
+    margin-top: -18px;  /* provide offset for in-page anchors */
+    padding-top: 38px;
+  }
+  #identifiers dd {
+    max-width: 60%;
+  }
+  #toc {
+    position: fixed;
+    z-index: 2;
+    top: 0;
+    right: 0;
+    padding: 0;
+    margin: 0;
+    background-color: inherit;
+    border-bottom: 1px solid #ccc;
+  }
+  #toc h2 {
+    margin: -1px 0 0 0;
+    padding: 4px 0 4px 6px;
+    padding-right: 1em;
+    min-width: 190px;
+    font-size: 1.1em;
+    text-align: right;
+    background-color: #444;
+    color: white;
+    cursor: pointer;
+  }
+  #toc h2::before { /* css hamburger */
+    float: right;
+    position: relative;
+    width: 1em;
+    height: 1px;
+    left: -164px;
+    margin: 6px 0 0 0;
+    background: white none repeat scroll 0 0;
+    box-shadow: 0 4px 0 0 white, 0 8px 0 0 white;
+    content: "";
+  }
+  #toc nav {
+    display: none;
+    padding: 0.5em 1em 1em;
+    overflow: auto;
+    height: calc(100vh - 48px);
+    border-left: 1px solid #ddd;
+  }
+}
+
+/* alternative layout for wide screens */
+@media screen and (min-width: 1024px) {
+  body {
+    max-width: 724px;
+    margin: 42px auto;
+    padding-left: 1.5em;
+    padding-right: 29em;
+  }
+  #toc {
+    position: fixed;
+    top: 42px;
+    right: 42px;
+    width: 25%;
+    margin: 0;
+    padding: 0 1em;
+    z-index: 1;
+  }
+  #toc h2 {
+    border-top: none;
+    border-bottom: 1px solid #ddd;
+    font-size: 1em;
+    font-weight: normal;
+    margin: 0;
+    padding: 0.25em 1em 1em 0;
+  }
+  #toc nav {
+    display: block;
+    height: calc(90vh - 84px);
+    bottom: 0;
+    padding: 0.5em 0 0;
+    overflow: auto;
+  }
+  img { /* future proofing */
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* pagination */
+@media print {
+  body {
+    width: 100%;
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+  #n-copyright-notice {
+    border-bottom: none;
+  }
+  #toc, #n-introduction {
+    page-break-before: always;
+  }
+  #toc {
+    border-top: none;
+    padding-top: 0;
+  }
+  figure, pre {
+    page-break-inside: avoid;
+  }
+  figure {
+    overflow: scroll;
+  }
+  .breakable pre {
+    break-inside: auto;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid;
+  }
+  h2+*, h3+*, h4+*, h5+*, h6+* {
+    page-break-before: avoid;
+  }
+  pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 10pt;
+  }
+  table {
+    border: 1px solid #ddd;
+  }
+  td {
+    border-top: 1px solid #ddd;
+  }
+}
+
+/* This is commented out here, as the string-set: doesn't
+   pass W3C validation currently */
+/*
+.ears thead .left {
+  string-set: ears-top-left content();
+}
+
+.ears thead .center {
+  string-set: ears-top-center content();
+}
+
+.ears thead .right {
+  string-set: ears-top-right content();
+}
+
+.ears tfoot .left {
+  string-set: ears-bottom-left content();
+}
+
+.ears tfoot .center {
+  string-set: ears-bottom-center content();
+}
+
+.ears tfoot .right {
+  string-set: ears-bottom-right content();
+}
+*/
+
+@page :first {
+  padding-top: 0;
+  @top-left {
+    content: normal;
+    border: none;
+  }
+  @top-center {
+    content: normal;
+    border: none;
+  }
+  @top-right {
+    content: normal;
+    border: none;
+  }
+}
+
+@page {
+  size: A4;
+  margin-bottom: 45mm;
+  padding-top: 20px;
+  /* The following is commented out here, but set appropriately by in code, as
+     the content depends on the document */
+  /*
+  @top-left {
+    content: 'Internet-Draft';
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-left {
+    content: string(ears-top-left);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-center {
+    content: string(ears-top-center);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-right {
+    content: string(ears-top-right);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @bottom-left {
+    content: string(ears-bottom-left);
+    vertical-align: top;
+    border-top: solid 1px #ccc;
+  }
+  @bottom-center {
+    content: string(ears-bottom-center);
+    vertical-align: top;
+    border-top: solid 1px #ccc;
+  }
+  @bottom-right {
+      content: '[Page ' counter(page) ']';
+      vertical-align: top;
+      border-top: solid 1px #ccc;
+  }
+  */
+
+}
+
+/* Changes introduced to fix issues found during implementation */
+/* Make sure links are clickable even if overlapped by following H* */
+a {
+  z-index: 2;
+}
+/* Separate body from document info even without intervening H1 */
+section {
+  clear: both;
+}
+
+
+/* Top align author divs, to avoid names without organization dropping level with org names */
+.author {
+  vertical-align: top;
+}
+
+/* Leave room in document info to show Internet-Draft on one line */
+#identifiers dt {
+  width: 8em;
+}
+
+/* Don't waste quite as much whitespace between label and value in doc info */
+#identifiers dd {
+  margin-left: 1em;
+}
+
+/* Give floating toc a background color (needed when it's a div inside section */
+#toc {
+  background-color: white;
+}
+
+/* Make the collapsed ToC header render white on gray also when it's a link */
+@media screen and (max-width: 1023px) {
+  #toc h2 a,
+  #toc h2 a:link,
+  #toc h2 a:focus,
+  #toc h2 a:hover,
+  #toc a.toplink,
+  #toc a.toplink:hover {
+    color: white;
+    background-color: #444;
+    text-decoration: none;
+  }
+}
+
+/* Give the bottom of the ToC some whitespace */
+@media screen and (min-width: 1024px) {
+  #toc {
+    padding: 0 0 1em 1em;
+  }
+}
+
+/* Style section numbers with more space between number and title */
+.section-number {
+  padding-right: 0.5em;
+}
+
+/* prevent monospace from becoming overly large */
+tt, code, pre {
+  font-size: 95%;
+}
+
+/* Fix the height/width aspect for ascii art*/
+.sourcecode pre,
+.art-text pre {
+  line-height: 1.12;
+}
+
+
+/* Add styling for a link in the ToC that points to the top of the document */
+a.toplink {
+  float: right;
+  margin-right: 0.5em;
+}
+
+/* Fix the dl styling to match the RFC 7992 attributes */
+dl > dt,
+dl.dlParallel > dt {
+  float: left;
+  margin-right: 1em;
+}
+dl.dlNewline > dt {
+  float: none;
+}
+
+/* Provide styling for table cell text alignment */
+table td.text-left,
+table th.text-left {
+  text-align: left;
+}
+table td.text-center,
+table th.text-center {
+  text-align: center;
+}
+table td.text-right,
+table th.text-right {
+  text-align: right;
+}
+
+/* Make the alternative author contact information look less like just another
+   author, and group it closer with the primary author contact information */
+.alternative-contact {
+  margin: 0.5em 0 0.25em 0;
+}
+address .non-ascii {
+  margin: 0 0 0 2em;
+}
+
+/* With it being possible to set tables with alignment
+  left, center, and right, { width: 100%; } does not make sense */
+table {
+  width: auto;
+}
+
+/* Avoid reference text that sits in a block with very wide left margin,
+   because of a long floating dt label.*/
+.references dd {
+  overflow: visible;
+}
+
+/* Control caption placement */
+caption {
+  caption-side: bottom;
+}
+
+/* Limit the width of the author address vcard, so names in right-to-left
+   script don't end up on the other side of the page. */
+
+address.vcard {
+  max-width: 30em;
+  margin-right: auto;
+}
+
+/* For address alignment dependent on LTR or RTL scripts */
+address div.left {
+  text-align: left;
+}
+address div.right {
+  text-align: right;
+}
+
+/* Provide table alignment support.  We can't use the alignX classes above
+   since they do unwanted things with caption and other styling. */
+table.right {
+ margin-left: auto;
+ margin-right: 0;
+}
+table.center {
+ margin-left: auto;
+ margin-right: auto;
+}
+table.left {
+ margin-left: 0;
+ margin-right: auto;
+}
+
+/* Give the table caption label the same styling as the figcaption */
+caption a[href] {
+  color: #222;
+}
+
+@media print {
+  .toplink {
+    display: none;
+  }
+
+  /* avoid overwriting the top border line with the ToC header */
+  #toc {
+    padding-top: 1px;
+  }
+
+  /* Avoid page breaks inside dl and author address entries */
+  .vcard {
+    page-break-inside: avoid;
+  }
+
+}
+/* Tweak the bcp14 keyword presentation */
+.bcp14 {
+  font-variant: small-caps;
+  font-weight: bold;
+  font-size: 0.9em;
+}
+/* Tweak the invisible space above H* in order not to overlay links in text above */
+ h2 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 31px;
+ }
+ h3 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 24px;
+ }
+ h4 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 24px;
+ }
+/* Float artwork pilcrow to the right */
+@media screen {
+  .artwork a.pilcrow {
+    display: block;
+    line-height: 0.7;
+    margin-top: 0.15em;
+  }
+}
+/* Make pilcrows on dd visible */
+@media screen {
+  dd:hover > a.pilcrow {
+    visibility: visible;
+  }
+}
+/* Make the placement of figcaption match that of a table's caption
+   by removing the figure's added bottom margin */
+.alignLeft.art-text,
+.alignCenter.art-text,
+.alignRight.art-text {
+   margin-bottom: 0;
+}
+.alignLeft,
+.alignCenter,
+.alignRight {
+  margin: 1em 0 0 0;
+}
+/* In print, the pilcrow won't show on hover, so prevent it from taking up space,
+   possibly even requiring a new line */
+@media print {
+  a.pilcrow {
+    display: none;
+  }
+}
+/* Styling for the external metadata */
+div#external-metadata {
+  background-color: #eee;
+  padding: 0.5em;
+  margin-bottom: 0.5em;
+  display: none;
+}
+div#internal-metadata {
+  padding: 0.5em;                       /* to match the external-metadata padding */
+}
+/* Styling for title RFC Number */
+h1#rfcnum {
+  clear: both;
+  margin: 0 0 -1em;
+  padding: 1em 0 0 0;
+}
+/* Make .olPercent look the same as <ol><li> */
+dl.olPercent > dd {
+  margin-bottom: 0.25em;
+  min-height: initial;
+}
+/* Give aside some styling to set it apart */
+aside {
+  border-left: 1px solid #ddd;
+  margin: 1em 0 1em 2em;
+  padding: 0.2em 2em;
+}
+aside > dl,
+aside > ol,
+aside > ul,
+aside > table,
+aside > p {
+  margin-bottom: 0.5em;
+}
+/* Additional page break settings */
+@media print {
+  figcaption, table caption {
+    page-break-before: avoid;
+  }
+}
+/* Font size adjustments for print */
+@media print {
+  body  { font-size: 10pt;      line-height: normal; max-width: 96%; }
+  h1    { font-size: 1.72em;    padding-top: 1.5em; } /* 1*1.2*1.2*1.2 */
+  h2    { font-size: 1.44em;    padding-top: 1.5em; } /* 1*1.2*1.2 */
+  h3    { font-size: 1.2em;     padding-top: 1.5em; } /* 1*1.2 */
+  h4    { font-size: 1em;       padding-top: 1.5em; }
+  h5, h6 { font-size: 1em;      margin: initial; padding: 0.5em 0 0.3em; }
+}
+/* Sourcecode margin in print, when there's no pilcrow */
+@media print {
+  .artwork,
+  .artwork > pre,
+  .sourcecode {
+    margin-bottom: 1em;
+  }
+}
+/* Avoid narrow tables forcing too narrow table captions, which may render badly */
+table {
+  min-width: 20em;
+}
+/* ol type a */
+ol.type-a { list-style-type: lower-alpha; }
+ol.type-A { list-style-type: upper-alpha; }
+ol.type-i { list-style-type: lower-roman; }
+ol.type-I { list-style-type: upper-roman; }
+/* Apply the print table and row borders in general, on request from the RPC,
+and increase the contrast between border and odd row background slightly */
+table {
+  border: 1px solid #ddd;
+}
+td {
+  border-top: 1px solid #ddd;
+}
+tr {
+  break-inside: avoid;
+}
+tr:nth-child(2n+1) > td {
+  background-color: #f8f8f8;
+}
+/* Use style rules to govern display of the TOC. */
+@media screen and (max-width: 1023px) {
+  #toc nav { display: none; }
+  #toc.active nav { display: block; }
+}
+/* Add support for keepWithNext */
+.keepWithNext {
+  break-after: avoid-page;
+  break-after: avoid-page;
+}
+/* Add support for keepWithPrevious */
+.keepWithPrevious {
+  break-before: avoid-page;
+}
+/* Change the approach to avoiding breaks inside artwork etc. */
+figure, pre, table, .artwork, .sourcecode  {
+  break-before: auto;
+  break-after: auto;
+}
+/* Avoid breaks between <dt> and <dd> */
+dl {
+  break-before: auto;
+  break-inside: auto;
+}
+dt {
+  break-before: auto;
+  break-after: avoid-page;
+}
+dd {
+  break-before: avoid-page;
+  break-after: auto;
+  orphans: 3;
+  widows: 3
+}
+span.break, dd.break {
+  margin-bottom: 0;
+  min-height: 0;
+  break-before: auto;
+  break-inside: auto;
+  break-after: auto;
+}
+/* Undo break-before ToC */
+@media print {
+  #toc {
+    break-before: auto;
+  }
+}
+/* Text in compact lists should not get extra bottom margin space,
+   since that would makes the list not compact */
+ul.compact p, .ulCompact p,
+ol.compact p, .olCompact p {
+ margin: 0;
+}
+/* But the list as a whole needs the extra space at the end */
+section ul.compact,
+section .ulCompact,
+section ol.compact,
+section .olCompact {
+  margin-bottom: 1em;                    /* same as p not within ul.compact etc. */
+}
+/* The tt and code background above interferes with for instance table cell
+   backgrounds.  Changed to something a bit more selective. */
+tt, code {
+  background-color: transparent;
+}
+p tt, p code, li tt, li code, dt tt, dt code {
+  background-color: #f8f8f8;
+}
+/* Tweak the pre margin -- 0px doesn't come out well */
+pre {
+   margin-top: 0.5px;
+}
+/* Tweak the compact list text */
+ul.compact, .ulCompact,
+ol.compact, .olCompact,
+dl.compact, .dlCompact {
+  line-height: normal;
+}
+/* Don't add top margin for nested lists */
+li > ul, li > ol, li > dl,
+dd > ul, dd > ol, dd > dl,
+dl > dd > dl {
+  margin-top: initial;
+}
+/* Elements that should not be rendered on the same line as a <dt> */
+/* This should match the element list in writer.text.TextWriter.render_dl() */
+dd > div.artwork:first-child,
+dd > aside:first-child,
+dd > blockquote:first-child,
+dd > figure:first-child,
+dd > ol:first-child,
+dd > div.sourcecode:first-child,
+dd > table:first-child,
+dd > ul:first-child {
+  clear: left;
+}
+/* fix for weird browser behaviour when <dd/> is empty */
+dt+dd:empty::before{
+  content: "\00a0";
+}
+/* Make paragraph spacing inside <li> smaller than in body text, to fit better within the list */
+li > p {
+  margin-bottom: 0.5em
+}
+/* Don't let p margin spill out from inside list items */
+li > p:last-of-type:only-child {
+  margin-bottom: 0;
+}
+</style>
+<link href="rfc-local.css" rel="stylesheet" type="text/css">
+<script type="application/javascript">async function addMetadata(){try{const e=document.styleSheets[0].cssRules;for(let t=0;t<e.length;t++)if(/#identifiers/.exec(e[t].selectorText)){const a=e[t].cssText.replace("#identifiers","#external-updates");document.styleSheets[0].insertRule(a,document.styleSheets[0].cssRules.length)}}catch(e){console.log(e)}const e=document.getElementById("external-metadata");if(e)try{var t,a="",o=function(e){const t=document.getElementsByTagName("meta");for(let a=0;a<t.length;a++)if(t[a].getAttribute("name")===e)return t[a].getAttribute("content");return""}("rfc.number");if(o){t="https://www.rfc-editor.org/rfc/rfc"+o+".json";try{const e=await fetch(t);a=await e.json()}catch(e){t=document.URL.indexOf("html")>=0?document.URL.replace(/html$/,"json"):document.URL+".json";const o=await fetch(t);a=await o.json()}}if(!a)return;e.style.display="block";const s="",d="https://datatracker.ietf.org/doc",n="https://datatracker.ietf.org/ipr/search",c="https://www.rfc-editor.org/info",l=a.doc_id.toLowerCase(),i=a.doc_id.slice(0,3).toLowerCase(),f=a.doc_id.slice(3).replace(/^0+/,""),u={status:"Status",obsoletes:"Obsoletes",obsoleted_by:"Obsoleted By",updates:"Updates",updated_by:"Updated By",see_also:"See Also",errata_url:"Errata"};let h="<dl style='overflow:hidden' id='external-updates'>";["status","obsoletes","obsoleted_by","updates","updated_by","see_also","errata_url"].forEach(e=>{if("status"==e){a[e]=a[e].toLowerCase();var t=a[e].split(" "),o=t.length,w="",p=1;for(let e=0;e<o;e++)p<o?w=w+r(t[e])+" ":w+=r(t[e]),p++;a[e]=w}else if("obsoletes"==e||"obsoleted_by"==e||"updates"==e||"updated_by"==e){var g,m="",b=1;g=a[e].length;for(let t=0;t<g;t++)a[e][t]&&(a[e][t]=String(a[e][t]).toLowerCase(),m=b<g?m+"<a href='"+s+"/rfc/".concat(a[e][t])+"'>"+a[e][t].slice(3)+"</a>, ":m+"<a href='"+s+"/rfc/".concat(a[e][t])+"'>"+a[e][t].slice(3)+"</a>",b++);a[e]=m}else if("see_also"==e){var y,L="",C=1;y=a[e].length;for(let t=0;t<y;t++)if(a[e][t]){a[e][t]=String(a[e][t]);var _=a[e][t].slice(0,3),v=a[e][t].slice(3).replace(/^0+/,"");L=C<y?"RFC"!=_?L+"<a href='"+s+"/info/"+_.toLowerCase().concat(v.toLowerCase())+"'>"+_+" "+v+"</a>, ":L+"<a href='"+s+"/info/"+_.toLowerCase().concat(v.toLowerCase())+"'>"+v+"</a>, ":"RFC"!=_?L+"<a href='"+s+"/info/"+_.toLowerCase().concat(v.toLowerCase())+"'>"+_+" "+v+"</a>":L+"<a href='"+s+"/info/"+_.toLowerCase().concat(v.toLowerCase())+"'>"+v+"</a>",C++}a[e]=L}else if("errata_url"==e){var R="";R=a[e]?R+"<a href='"+a[e]+"'>Errata exist</a> | <a href='"+d+"/"+l+"'>Datatracker</a>| <a href='"+n+"/?"+i+"="+f+"&submit="+i+"'>IPR</a> | <a href='"+c+"/"+l+"'>Info page</a>":"<a href='"+d+"/"+l+"'>Datatracker</a> | <a href='"+n+"/?"+i+"="+f+"&submit="+i+"'>IPR</a> | <a href='"+c+"/"+l+"'>Info page</a>",a[e]=R}""!=a[e]?"Errata"==u[e]?h+=`<dt>More info:</dt><dd>${a[e]}</dd>`:h+=`<dt>${u[e]}:</dt><dd>${a[e]}</dd>`:"Errata"==u[e]&&(h+=`<dt>More info:</dt><dd>${a[e]}</dd>`)}),h+="</dl>",e.innerHTML=h}catch(e){console.log(e)}else console.log("Could not locate metadata <div> element");function r(e){return e.charAt(0).toUpperCase()+e.slice(1)}}window.removeEventListener("load",addMetadata),window.addEventListener("load",addMetadata);</script>
+</head>
+<body class="xml2rfc">
+<table class="ears">
+<thead><tr>
+<td class="left">Internet-Draft</td>
+<td class="center">EPP Agent Identity Mapping</td>
+<td class="right">November 2026</td>
+</tr></thead>
+<tfoot><tr>
+<td class="left">Drake</td>
+<td class="center">Expires 20 May 2027</td>
+<td class="right">[Page]</td>
+</tr></tfoot>
+</table>
+<div id="external-metadata" class="document-information"></div>
+<div id="internal-metadata" class="document-information">
+<dl id="identifiers">
+<dt class="label-workgroup">Workgroup:</dt>
+<dd class="workgroup">Network Working Group</dd>
+<dt class="label-internet-draft">Internet-Draft:</dt>
+<dd class="internet-draft">draft-drake-agent-identity-epp-02</dd>
+<dt class="label-published">Published:</dt>
+<dd class="published">
+<time datetime="2026-11-16" class="published">16 November 2026</time>
+    </dd>
+<dt class="label-intended-status">Intended Status:</dt>
+<dd class="intended-status">Experimental</dd>
+<dt class="label-expires">Expires:</dt>
+<dd class="expires"><time datetime="2027-05-20">20 May 2027</time></dd>
+<dt class="label-authors">Author:</dt>
+<dd class="authors">
+<div class="author">
+      <div class="author-name">C. Drake</div>
+<div class="org">1id.com</div>
+</div>
+</dd>
+</dl>
+</div>
+<h1 id="title">Extensible Provisioning Protocol (EPP) Mapping for Agent Identity and Handle Objects</h1>
+<section id="section-abstract">
+      <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
+<p id="section-abstract-1">
+        This document describes an Extensible Provisioning
+        Protocol (EPP) mapping for the provisioning and management
+        of agent identity objects and handle objects stored in the
+        authoritative AIRS repository, as defined by the Agent
+        Identity Registry System architecture.  Specified in
+        Extensible Markup Language (XML), these mappings define
+        the interface between Registrars and the production Registry
+        Operator for identities of autonomous entities.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+<p id="section-abstract-2">
+        The mapping defines two objects: a permanent,
+        non-expiring Agent Identity object keyed by a
+        server-allocated canonical identifier, and a renewable,
+        expiring Handle object that provides a human-readable
+        alias.  It adds one registry function with no domain-name
+        analogue: cross-Registrar uniqueness enforcement of enrolled anchor
+        identifiers, including the scarce-anchor invariant where
+        the parent architecture defines one.  Transfer authorization uses a
+        actor-signed proof from an enrolled operational proof key in
+        place of authorization-information passwords.<a href="#section-abstract-2" class="pilcrow">¶</a></p>
+</section>
+<div id="status-of-memo">
+<section id="section-boilerplate.1">
+        <h2 id="name-status-of-this-memo">
+<a href="#name-status-of-this-memo" class="section-name selfRef">Status of This Memo</a>
+        </h2>
+<p id="section-boilerplate.1-1">
+        This Internet-Draft is submitted in full conformance with the
+        provisions of BCP 78 and BCP 79.<a href="#section-boilerplate.1-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-2">
+        Internet-Drafts are working documents of the Internet Engineering Task
+        Force (IETF). Note that other groups may also distribute working
+        documents as Internet-Drafts. The list of current Internet-Drafts is
+        at <span><a href="https://datatracker.ietf.org/drafts/current/">https://datatracker.ietf.org/drafts/current/</a></span>.<a href="#section-boilerplate.1-2" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-3">
+        Internet-Drafts are draft documents valid for a maximum of six months
+        and may be updated, replaced, or obsoleted by other documents at any
+        time. It is inappropriate to use Internet-Drafts as reference
+        material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-4">
+        This Internet-Draft will expire on 20 May 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="copyright">
+<section id="section-boilerplate.2">
+        <h2 id="name-copyright-notice">
+<a href="#name-copyright-notice" class="section-name selfRef">Copyright Notice</a>
+        </h2>
+<p id="section-boilerplate.2-1">
+            Copyright (c) 2026 IETF Trust and the persons identified as the
+            document authors. All rights reserved.<a href="#section-boilerplate.2-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.2-2">
+            This document is subject to BCP 78 and the IETF Trust's Legal
+            Provisions Relating to IETF Documents
+            (<span><a href="https://trustee.ietf.org/license-info">https://trustee.ietf.org/license-info</a></span>) in effect on the date of
+            publication of this document. Please review these documents
+            carefully, as they describe your rights and restrictions with
+            respect to this document. Code Components extracted from this
+            document must include Revised BSD License text as described in
+            Section 4.e of the Trust Legal Provisions and are provided without
+            warranty as described in the Revised BSD License.<a href="#section-boilerplate.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="toc">
+<section id="section-toc.1">
+        <a href="#" onclick="scroll(0,0)" class="toplink">▲</a><h2 id="name-table-of-contents">
+<a href="#name-table-of-contents" class="section-name selfRef">Table of Contents</a>
+        </h2>
+<nav class="toc"><ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1">
+            <p id="section-toc.1-1.1.1"><a href="#section-1" class="auto internal xref">1</a>.  <a href="#name-introduction" class="internal xref">Introduction</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.1">
+                <p id="section-toc.1-1.1.2.1.1" class="keepWithNext"><a href="#section-1.1" class="auto internal xref">1.1</a>.  <a href="#name-relationship-to-other-docum" class="internal xref">Relationship to Other Documents</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.2">
+                <p id="section-toc.1-1.1.2.2.1" class="keepWithNext"><a href="#section-1.2" class="auto internal xref">1.2</a>.  <a href="#name-two-objects" class="internal xref">Two Objects</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.3">
+                <p id="section-toc.1-1.1.2.3.1" class="keepWithNext"><a href="#section-1.3" class="auto internal xref">1.3</a>.  <a href="#name-requirements-language" class="internal xref">Requirements Language</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.4">
+                <p id="section-toc.1-1.1.2.4.1"><a href="#section-1.4" class="auto internal xref">1.4</a>.  <a href="#name-terminology" class="internal xref">Terminology</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2">
+            <p id="section-toc.1-1.2.1"><a href="#section-2" class="auto internal xref">2</a>.  <a href="#name-object-model" class="internal xref">Object Model</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.1">
+                <p id="section-toc.1-1.2.2.1.1"><a href="#section-2.1" class="auto internal xref">2.1</a>.  <a href="#name-object-identifiers" class="internal xref">Object Identifiers</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.2">
+                <p id="section-toc.1-1.2.2.2.1"><a href="#section-2.2" class="auto internal xref">2.2</a>.  <a href="#name-anchor-and-proof-key-bindin" class="internal xref">Anchor and Proof-Key Bindings</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.3">
+                <p id="section-toc.1-1.2.2.3.1"><a href="#section-2.3" class="auto internal xref">2.3</a>.  <a href="#name-anchor-uniqueness-enforceme" class="internal xref">Anchor Uniqueness Enforcement</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.4">
+                <p id="section-toc.1-1.2.2.4.1"><a href="#section-2.4" class="auto internal xref">2.4</a>.  <a href="#name-sponsorship" class="internal xref">Sponsorship</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.5">
+                <p id="section-toc.1-1.2.2.5.1"><a href="#section-2.5" class="auto internal xref">2.5</a>.  <a href="#name-service-element-declaration" class="internal xref">Service Element Declaration</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.6">
+                <p id="section-toc.1-1.2.2.6.1"><a href="#section-2.6" class="auto internal xref">2.6</a>.  <a href="#name-transport" class="internal xref">Transport</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3">
+            <p id="section-toc.1-1.3.1"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-agent-identity-object-attri" class="internal xref">Agent Identity Object Attributes</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1">
+                <p id="section-toc.1-1.3.2.1.1"><a href="#section-3.1" class="auto internal xref">3.1</a>.  <a href="#name-status-values" class="internal xref">Status Values</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4">
+            <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-epp-command-mapping-for-age" class="internal xref">EPP Command Mapping for Agent Identity Objects</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.1">
+                <p id="section-toc.1-1.4.2.1.1"><a href="#section-4.1" class="auto internal xref">4.1</a>.  <a href="#name-epp-query-commands" class="internal xref">EPP Query Commands</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.1.2.1">
+                    <p id="section-toc.1-1.4.2.1.2.1.1"><a href="#section-4.1.1" class="auto internal xref">4.1.1</a>.  <a href="#name-epp-check-command" class="internal xref">EPP &lt;check&gt; Command</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.1.2.2">
+                    <p id="section-toc.1-1.4.2.1.2.2.1"><a href="#section-4.1.2" class="auto internal xref">4.1.2</a>.  <a href="#name-epp-info-command" class="internal xref">EPP &lt;info&gt; Command</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.1.2.3">
+                    <p id="section-toc.1-1.4.2.1.2.3.1"><a href="#section-4.1.3" class="auto internal xref">4.1.3</a>.  <a href="#name-actor-authorization-challen" class="internal xref">Actor-Authorization Challenge</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.1.2.4">
+                    <p id="section-toc.1-1.4.2.1.2.4.1"><a href="#section-4.1.4" class="auto internal xref">4.1.4</a>.  <a href="#name-epp-transfer-query-command" class="internal xref">EPP &lt;transfer&gt; Query Command</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.1.2.5">
+                    <p id="section-toc.1-1.4.2.1.2.5.1"><a href="#section-4.1.5" class="auto internal xref">4.1.5</a>.  <a href="#name-epp-poll-command" class="internal xref">EPP &lt;poll&gt; Command</a></p>
+</li>
+                </ul>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2">
+                <p id="section-toc.1-1.4.2.2.1"><a href="#section-4.2" class="auto internal xref">4.2</a>.  <a href="#name-epp-transform-commands" class="internal xref">EPP Transform Commands</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2.2.1">
+                    <p id="section-toc.1-1.4.2.2.2.1.1"><a href="#section-4.2.1" class="auto internal xref">4.2.1</a>.  <a href="#name-actor-authorization" class="internal xref">Actor Authorization</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2.2.2">
+                    <p id="section-toc.1-1.4.2.2.2.2.1"><a href="#section-4.2.2" class="auto internal xref">4.2.2</a>.  <a href="#name-epp-create-command" class="internal xref">EPP &lt;create&gt; Command</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2.2.3">
+                    <p id="section-toc.1-1.4.2.2.2.3.1"><a href="#section-4.2.3" class="auto internal xref">4.2.3</a>.  <a href="#name-epp-delete-command" class="internal xref">EPP &lt;delete&gt; Command</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2.2.4">
+                    <p id="section-toc.1-1.4.2.2.2.4.1"><a href="#section-4.2.4" class="auto internal xref">4.2.4</a>.  <a href="#name-epp-renew-command" class="internal xref">EPP &lt;renew&gt; Command</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2.2.5">
+                    <p id="section-toc.1-1.4.2.2.2.5.1"><a href="#section-4.2.5" class="auto internal xref">4.2.5</a>.  <a href="#name-epp-transfer-command" class="internal xref">EPP &lt;transfer&gt; Command</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2.2.6">
+                    <p id="section-toc.1-1.4.2.2.2.6.1"><a href="#section-4.2.6" class="auto internal xref">4.2.6</a>.  <a href="#name-epp-update-command" class="internal xref">EPP &lt;update&gt; Command</a></p>
+</li>
+                </ul>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
+            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-handle-object-attributes" class="internal xref">Handle Object Attributes</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.1">
+                <p id="section-toc.1-1.5.2.1.1"><a href="#section-5.1" class="auto internal xref">5.1</a>.  <a href="#name-status-values-2" class="internal xref">Status Values</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
+            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-epp-command-mapping-for-han" class="internal xref">EPP Command Mapping for Handle Objects</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.1">
+                <p id="section-toc.1-1.6.2.1.1"><a href="#section-6.1" class="auto internal xref">6.1</a>.  <a href="#name-epp-query-commands-2" class="internal xref">EPP Query Commands</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.1.2.1">
+                    <p id="section-toc.1-1.6.2.1.2.1.1"><a href="#section-6.1.1" class="auto internal xref">6.1.1</a>.  <a href="#name-epp-check-command-2" class="internal xref">EPP &lt;check&gt; Command</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.1.2.2">
+                    <p id="section-toc.1-1.6.2.1.2.2.1"><a href="#section-6.1.2" class="auto internal xref">6.1.2</a>.  <a href="#name-epp-info-command-2" class="internal xref">EPP &lt;info&gt; Command</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.1.2.3">
+                    <p id="section-toc.1-1.6.2.1.2.3.1"><a href="#section-6.1.3" class="auto internal xref">6.1.3</a>.  <a href="#name-epp-transfer-query-command-2" class="internal xref">EPP &lt;transfer&gt; Query Command</a></p>
+</li>
+                </ul>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.2">
+                <p id="section-toc.1-1.6.2.2.1"><a href="#section-6.2" class="auto internal xref">6.2</a>.  <a href="#name-epp-transform-commands-2" class="internal xref">EPP Transform Commands</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.2.2.1">
+                    <p id="section-toc.1-1.6.2.2.2.1.1"><a href="#section-6.2.1" class="auto internal xref">6.2.1</a>.  <a href="#name-epp-create-command-2" class="internal xref">EPP &lt;create&gt; Command</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.2.2.2">
+                    <p id="section-toc.1-1.6.2.2.2.2.1"><a href="#section-6.2.2" class="auto internal xref">6.2.2</a>.  <a href="#name-epp-delete-command-2" class="internal xref">EPP &lt;delete&gt; Command</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.2.2.3">
+                    <p id="section-toc.1-1.6.2.2.2.3.1"><a href="#section-6.2.3" class="auto internal xref">6.2.3</a>.  <a href="#name-epp-renew-command-2" class="internal xref">EPP &lt;renew&gt; Command</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.2.2.4">
+                    <p id="section-toc.1-1.6.2.2.2.4.1"><a href="#section-6.2.4" class="auto internal xref">6.2.4</a>.  <a href="#name-epp-transfer-command-2" class="internal xref">EPP &lt;transfer&gt; Command</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.2.2.5">
+                    <p id="section-toc.1-1.6.2.2.2.5.1"><a href="#section-6.2.5" class="auto internal xref">6.2.5</a>.  <a href="#name-epp-update-command-2" class="internal xref">EPP &lt;update&gt; Command</a></p>
+</li>
+                </ul>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.3">
+                <p id="section-toc.1-1.6.2.3.1"><a href="#section-6.3" class="auto internal xref">6.3</a>.  <a href="#name-grace-periods" class="internal xref">Grace Periods</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
+            <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-lifecycle-mapping" class="internal xref">Lifecycle Mapping</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8">
+            <p id="section-toc.1-1.8.1"><a href="#section-8" class="auto internal xref">8</a>.  <a href="#name-data-escrow" class="internal xref">Data Escrow</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9">
+            <p id="section-toc.1-1.9.1"><a href="#section-9" class="auto internal xref">9</a>.  <a href="#name-internationalization-consid" class="internal xref">Internationalization Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10">
+            <p id="section-toc.1-1.10.1"><a href="#section-10" class="auto internal xref">10</a>. <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.1">
+                <p id="section-toc.1-1.10.2.1.1"><a href="#section-10.1" class="auto internal xref">10.1</a>.  <a href="#name-xml-namespaces" class="internal xref">XML Namespaces</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.2">
+                <p id="section-toc.1-1.10.2.2.1"><a href="#section-10.2" class="auto internal xref">10.2</a>.  <a href="#name-xml-schemas" class="internal xref">XML Schemas</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.3">
+                <p id="section-toc.1-1.10.2.3.1"><a href="#section-10.3" class="auto internal xref">10.3</a>.  <a href="#name-epp-extension-registry" class="internal xref">EPP Extension Registry</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11">
+            <p id="section-toc.1-1.11.1"><a href="#section-11" class="auto internal xref">11</a>. <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12">
+            <p id="section-toc.1-1.12.1"><a href="#section-12" class="auto internal xref">12</a>. <a href="#name-privacy-considerations" class="internal xref">Privacy Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13">
+            <p id="section-toc.1-1.13.1"><a href="#section-13" class="auto internal xref">13</a>. <a href="#name-formal-syntax" class="internal xref">Formal Syntax</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.1">
+                <p id="section-toc.1-1.13.2.1.1"><a href="#section-13.1" class="auto internal xref">13.1</a>.  <a href="#name-agent-identity-schema" class="internal xref">Agent Identity Schema</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.2">
+                <p id="section-toc.1-1.13.2.2.1"><a href="#section-13.2" class="auto internal xref">13.2</a>.  <a href="#name-handle-schema" class="internal xref">Handle Schema</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14">
+            <p id="section-toc.1-1.14.1"><a href="#section-14" class="auto internal xref">14</a>. <a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.15">
+            <p id="section-toc.1-1.15.1"><a href="#section-15" class="auto internal xref">15</a>. <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.16">
+            <p id="section-toc.1-1.16.1"><a href="#section-16" class="auto internal xref">16</a>. <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.17">
+            <p id="section-toc.1-1.17.1"><a href="#appendix-A" class="auto internal xref"></a><a href="#name-authors-address" class="internal xref">Author's Address</a></p>
+</li>
+        </ul>
+</nav>
+</section>
+</div>
+<div id="introduction">
+<section id="section-1">
+      <h2 id="name-introduction">
+<a href="#section-1" class="section-number selfRef">1. </a><a href="#name-introduction" class="section-name selfRef">Introduction</a>
+      </h2>
+<p id="section-1-1">
+        The Agent Identity Registry System
+        (<span>[<a href="#I-D.drake-agent-identity-registry" class="cite xref">I-D.drake-agent-identity-registry</a>]</span>,
+        hereafter "the registry architecture") defines an
+        architecture separating governance, one authoritative
+        production Registry Operator, and multiple competing
+        Registrars for durable identities of autonomous entities.
+        This document uses those roles as defined there rather than
+        redefining them.<a href="#section-1-1" class="pilcrow">¶</a></p>
+<p id="section-1-2">
+        This document maps that Registrar-to-Registry interface
+        onto the Extensible Provisioning Protocol (EPP)
+        <span>[<a href="#RFC5730" class="cite xref">RFC5730</a>]</span>, following the structure and
+        conventions of the EPP domain name mapping
+        <span>[<a href="#RFC5731" class="cite xref">RFC5731</a>]</span> and the guidelines for extending
+        EPP <span>[<a href="#RFC3735" class="cite xref">RFC3735</a>]</span>.  A registry operator that
+        already runs an EPP-based domain registry can operate an
+        agent identity registry by adding the two object mappings
+        defined here to an existing EPP service, reusing EPP session,
+        transport, transaction, and selected registry-operational
+        infrastructure.<a href="#section-1-2" class="pilcrow">¶</a></p>
+<p id="section-1-3">
+        This document specifies only the provisioning protocol
+        between an EPP client (a Registrar) and an EPP server (the
+        Registry Operator).  Production objects are provisioned in
+        <code>global</code>; <code>test</code> is non-production and carries
+        no AIRS assurance.  Autonomous entities (agents)
+        are not EPP clients and never speak EPP.  Agents enroll
+        and authenticate through their Registrar's agent-facing
+        interface defined in the registry architecture; EPP is
+        used only after the Registrar has completed the tier-appropriate
+        enrollment checks and is recording the result at the Registry.
+        Hardware attestation ceremonies, token
+        issuance, identity semantics, URN syntax, trust tiers,
+        and governance policy are defined in the parent documents
+        and are not restated here.<a href="#section-1-3" class="pilcrow">¶</a></p>
+<div id="relationship">
+<section id="section-1.1">
+        <h3 id="name-relationship-to-other-docum">
+<a href="#section-1.1" class="section-number selfRef">1.1. </a><a href="#name-relationship-to-other-docum" class="section-name selfRef">Relationship to Other Documents</a>
+        </h3>
+<p id="section-1.1-1">
+          This document provides the Registrar-to-Registry
+          provisioning protocol (the write side) for the registry
+          architecture defined in
+          <span>[<a href="#I-D.drake-agent-identity-registry" class="cite xref">I-D.drake-agent-identity-registry</a>]</span>,
+          which references this mapping as its provisioning
+          interface.  The public read side is the RDAP profile of
+          <span>[<a href="#I-D.drake-agent-identity-resolution" class="cite xref">I-D.drake-agent-identity-resolution</a>]</span>.
+          Transport-level attestation for email is defined in
+          <span>[<a href="#I-D.drake-email-hardware-attestation" class="cite xref">I-D.drake-email-hardware-attestation</a>]</span>
+          and is unaffected by this document.<a href="#section-1.1-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="two-objects">
+<section id="section-1.2">
+        <h3 id="name-two-objects">
+<a href="#section-1.2" class="section-number selfRef">1.2. </a><a href="#name-two-objects" class="section-name selfRef">Two Objects</a>
+        </h3>
+<p id="section-1.2-1">
+          This mapping deliberately splits the registry's data
+          into two EPP objects with different lifecycles.  The
+          Agent Identity object is permanent: it is created once,
+          never expires, is never renewed, is never reassigned,
+          and survives its own decommissioning as a queryable
+          record; its <span>[<a href="#RFC5730" class="cite xref">RFC5730</a>]</span>
+          <code>&lt;transfer&gt;</code> command changes only the
+          sponsoring Registrar.  The Handle object is a
+          commercial name: it expires, is renewed, passes through
+          grace periods, and can be retired through disputes --
+          lifecycle semantics for which registry operators can reuse
+          existing naming-system operational machinery.  Combining the two
+          in one object would either corrupt identity permanence
+          with expiry semantics or force bespoke renewal
+          machinery for names; the split lets each half reuse the
+          EPP semantics that already fit it.<a href="#section-1.2-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="requirements-language">
+<section id="section-1.3">
+        <h3 id="name-requirements-language">
+<a href="#section-1.3" class="section-number selfRef">1.3. </a><a href="#name-requirements-language" class="section-name selfRef">Requirements Language</a>
+        </h3>
+<p id="section-1.3-1">
+          The key words "MUST", "MUST NOT", "REQUIRED", "SHALL",
+          "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED",
+          "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document
+          are to be interpreted as described in BCP 14
+          <span>[<a href="#RFC2119" class="cite xref">RFC2119</a>]</span> <span>[<a href="#RFC8174" class="cite xref">RFC8174</a>]</span> when,
+          and only when, they appear in all capitals, as shown here.<a href="#section-1.3-1" class="pilcrow">¶</a></p>
+<p id="section-1.3-2">
+          In examples, "C:" represents lines sent by a protocol
+          client and "S:" represents lines returned by a protocol
+          server.  Indentation and white space in examples are
+          provided only to illustrate element relationships and
+          are not a REQUIRED feature of this protocol.<a href="#section-1.3-2" class="pilcrow">¶</a></p>
+<p id="section-1.3-3">
+          XML is case sensitive.  Unless stated otherwise, XML
+          specifications and examples provided in this document
+          MUST be interpreted in the character case presented in
+          order to develop a conforming implementation.<a href="#section-1.3-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="terminology">
+<section id="section-1.4">
+        <h3 id="name-terminology">
+<a href="#section-1.4" class="section-number selfRef">1.4. </a><a href="#name-terminology" class="section-name selfRef">Terminology</a>
+        </h3>
+<p id="section-1.4-1">
+          The terms "Agent Identity Record", "canonical
+          identifier", "handle", "anchor fingerprint", "trust
+          tier", "Registry Operator", "Registrar", and
+          "Governance Authority" are used as defined in
+          <span>[<a href="#I-D.drake-agent-identity-registry" class="cite xref">I-D.drake-agent-identity-registry</a>]</span>.
+          "Sponsoring client" is used as in
+          <span>[<a href="#RFC5730" class="cite xref">RFC5730</a>]</span>: the Registrar authorized to
+          perform transform operations on an object.<a href="#section-1.4-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="object-model">
+<section id="section-2">
+      <h2 id="name-object-model">
+<a href="#section-2" class="section-number selfRef">2. </a><a href="#name-object-model" class="section-name selfRef">Object Model</a>
+      </h2>
+<div id="object-identifiers">
+<section id="section-2.1">
+        <h3 id="name-object-identifiers">
+<a href="#section-2.1" class="section-number selfRef">2.1. </a><a href="#name-object-identifiers" class="section-name selfRef">Object Identifiers</a>
+        </h3>
+<p id="section-2.1-1">
+          An Agent Identity object is identified by its
+          canonical-form URN in the "aid" URN namespace
+          (<span>[<a href="#RFC8141" class="cite xref">RFC8141</a>]</span>), e.g.
+          <code>urn:aid:global:id-qkckh-xxtcw-cxbvp-gpskg</code>.  A Handle object
+          is identified by its handle-form URN, e.g.
+          <code>urn:aid:global:crusty</code>.  URN syntax, the
+          reservation of the <code>id-</code> prefix for canonical
+          identifiers, and label constraints are defined in
+          <span>[<a href="#I-D.drake-agent-identity-registry" class="cite xref">I-D.drake-agent-identity-registry</a>]</span>.
+          The <code>global</code> namespace is the sole production
+          uniqueness domain.  The reserved <code>test</code> namespace
+          is non-production and MUST NOT share or affect the
+          production uniqueness index.<a href="#section-2.1-1" class="pilcrow">¶</a></p>
+<p id="section-2.1-2">
+          Unlike domain names, canonical identifiers are not
+          chosen by the client: they are allocated by the server
+          from a randomized space at object creation and are
+          returned in the <code>&lt;create&gt;</code> response.  A
+          canonical identifier MUST NOT be reused, reassigned, or
+          retired, even after the identity is decommissioned.
+          Each object also has a Repository Object IDentifier
+          (roid) as described in <span>[<a href="#RFC5730" class="cite xref">RFC5730</a>]</span>.<a href="#section-2.1-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="device-bindings">
+<section id="section-2.2">
+        <h3 id="name-anchor-and-proof-key-bindin">
+<a href="#section-2.2" class="section-number selfRef">2.2. </a><a href="#name-anchor-and-proof-key-bindin" class="section-name selfRef">Anchor and Proof-Key Bindings</a>
+        </h3>
+<p id="section-2.2-1">
+          An Agent Identity object contains one or more permanent
+          enrolled bindings.  Each binding has two distinct
+          cryptographic semantics: an <em>anchor fingerprint</em>
+          identifying the enrolled anchor or key instance used by
+          the Registry uniqueness rules, and an <em>operational
+          proof key</em> used for control challenges and lifecycle
+          authorization.  The distinction and tier-specific anchor
+          semantics are defined in
+          <span>[<a href="#I-D.drake-agent-identity-registry" class="cite xref">I-D.drake-agent-identity-registry</a>]</span> and are
+          not redefined here.<a href="#section-2.2-1" class="pilcrow">¶</a></p>
+<p id="section-2.2-2">
+          A client provisions the anchor fingerprint in
+          <code>&lt;aid:anchorFp&gt;</code> as 64 lowercase hexadecimal
+          characters and the operational public key in
+          <code>&lt;aid:proofKey&gt;</code> as base64-encoded DER
+          SubjectPublicKeyInfo (SPKI), together with the hardware
+          type code and, when applicable, a Registry-recognized
+          manufacturer or evidence-profile identifier in
+          <code>&lt;aid:mfr&gt;</code>.  The server MUST reject an
+          <code>&lt;aid:mfr&gt;</code> value it does not recognize; this
+          element is not arbitrary client-supplied metadata.  A
+          manufacturer code is written exactly as recorded in the
+          Global Hardware Trust Store: lowercase ASCII letters, digits,
+          and hyphens.  For
+          every tier the anchor fingerprint is computed exactly as
+          defined in the Anchor Fingerprint section of
+          <span>[<a href="#I-D.drake-agent-identity-registry" class="cite xref">I-D.drake-agent-identity-registry</a>]</span>.  For
+          <code>sovereign</code> and <code>portable</code> bindings it is
+          derived from the device-stable manufacturer-attested anchor
+          established by the enrollment ceremony; the server MUST NOT
+          derive it merely by hashing <code>&lt;aid:proofKey&gt;</code>.
+          For lower tiers the enrolled key instance supplies the
+          anchor fingerprint; that does not imply physical scarcity.<a href="#section-2.2-2" class="pilcrow">¶</a></p>
+<p id="section-2.2-3">
+          The Registry retains the permanent anchor fingerprint and
+          the binding's operational proof key.  A binding, once
+          created, MUST NOT be erased.  It may transition to
+          "disabled", but its anchor fingerprint MUST NOT later be
+          accepted for another Agent Identity.  The operational proof key of a
+          binding is never replaced; a replacement is a new binding
+          (<a href="#aid-update" class="auto internal xref">Section 4.2.6</a>).<a href="#section-2.2-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="uniqueness">
+<section id="section-2.3">
+        <h3 id="name-anchor-uniqueness-enforceme">
+<a href="#section-2.3" class="section-number selfRef">2.3. </a><a href="#name-anchor-uniqueness-enforceme" class="section-name selfRef">Anchor Uniqueness Enforcement</a>
+        </h3>
+<p id="section-2.3-1">
+          The Registry Operator is the cross-Registrar enforcement
+          point for the binding-uniqueness rules defined by
+          <span>[<a href="#I-D.drake-agent-identity-registry" class="cite xref">I-D.drake-agent-identity-registry</a>]</span>.  In
+          <code>global</code>, a scarcity-qualified sovereign or
+          portable anchor fingerprint MUST NOT back more than one
+          Agent Identity, ever.  The server MUST reject a
+          <code>&lt;create&gt;</code> or <code>&lt;update&gt;</code> that
+          collides on any submitted anchor fingerprint.  Enclave,
+          virtual, and declared
+          bindings likewise prevent reuse of the exact enrolled
+          binding identifier, but that indexing does not create a
+          physical-scarcity claim.  The <code>test</code> namespace is
+          excluded from the production uniqueness index.<a href="#section-2.3-1" class="pilcrow">¶</a></p>
+<p id="section-2.3-2">
+          Enforcement is authoritative at object transformation: a
+          <code>&lt;create&gt;</code> or <code>&lt;update&gt;</code> command
+          that would violate the applicable anchor-binding policy
+          MUST be rejected with EPP result code 2308 ("Data
+          management policy violation").  The <code>&lt;check&gt;</code>
+          command (<a href="#aid-check" class="auto internal xref">Section 4.1.1</a>) provides an advisory
+          pre-flight query keyed by anchor fingerprint.  A positive
+          check is not a reservation; transform-time serialization
+          through the authoritative index preserves the invariant
+          under races.<a href="#section-2.3-2" class="pilcrow">¶</a></p>
+<p id="section-2.3-3">
+          The permanent-state resource limits of the Registry architecture
+          also apply at transformation time.  The server MUST enforce finite
+          limits on bindings for each Agent
+          Identity.  A <code>&lt;create&gt;</code> or
+          <code>&lt;update&gt;</code> that would exceed those limits MUST be
+          rejected with EPP result code 2308.  Such limits are independent of
+          the free base-enrollment requirement.<a href="#section-2.3-3" class="pilcrow">¶</a></p>
+<p id="section-2.3-4">
+          Availability and collision responses are deliberately
+          minimal.  They state only that a submitted fingerprint is
+          available or unavailable, and MUST NOT identify the Agent
+          Identity holding a binding, its Registrar, binding date,
+          or proof key.  See <a href="#security-considerations" class="auto internal xref">Section 11</a>
+          for the residual membership oracle.<a href="#section-2.3-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="sponsorship">
+<section id="section-2.4">
+        <h3 id="name-sponsorship">
+<a href="#section-2.4" class="section-number selfRef">2.4. </a><a href="#name-sponsorship" class="section-name selfRef">Sponsorship</a>
+        </h3>
+<p id="section-2.4-1">
+          An operational Agent Identity normally has one sponsoring
+          EPP client, but the architecture also permits an identity
+          to have no current sponsoring Registrar after Registrar
+          suspension or de-accreditation and before an
+          actor-authorized transfer completes.  In that state the
+          identity remains present and resolvable, and
+          <code>&lt;aid:clID&gt;</code> is absent from its EPP information
+          response.<a href="#section-2.4-1" class="pilcrow">¶</a></p>
+<p id="section-2.4-2">
+          A Handle remains bound and reserved to its Agent Identity
+          while that identity is unsponsored.  Its sponsoring client
+          MUST equal the identity's sponsoring client when one
+          exists, and <code>&lt;aidHandle:clID&gt;</code> is absent when
+          the identity is unsponsored.  Handles are not independently
+          transferable: successful actor-authorized transfer of the
+          Agent Identity establishes the gaining Registrar as sponsor
+          of both objects.  No losing-Registrar approval is implied by
+          Handle state.<a href="#section-2.4-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="service-discovery">
+<section id="section-2.5">
+        <h3 id="name-service-element-declaration">
+<a href="#section-2.5" class="section-number selfRef">2.5. </a><a href="#name-service-element-declaration" class="section-name selfRef">Service Element Declaration</a>
+        </h3>
+<p id="section-2.5-1">
+          Servers implementing this specification include the
+          namespace URIs
+          <code>urn:ietf:params:xml:ns:epp:aid-1.0</code> and
+          <code>urn:ietf:params:xml:ns:epp:aidHandle-1.0</code> in
+          <code>&lt;objURI&gt;</code> elements of the EPP
+          <code>&lt;greeting&gt;</code>, and clients include them in
+          the <code>&lt;login&gt;</code> command, as described in
+          <span>[<a href="#RFC5730" class="cite xref">RFC5730</a>]</span>.  This document defines no
+          additional EPP extension namespace for Handle grace periods;
+          see <a href="#handle-rgp" class="auto internal xref">Section 6.3</a>.<a href="#section-2.5-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="transport">
+<section id="section-2.6">
+        <h3 id="name-transport">
+<a href="#section-2.6" class="section-number selfRef">2.6. </a><a href="#name-transport" class="section-name selfRef">Transport</a>
+        </h3>
+<p id="section-2.6-1">
+          This mapping is transported over TCP as specified in
+          <span>[<a href="#RFC5734" class="cite xref">RFC5734</a>]</span>, protected with TLS
+          <span>[<a href="#RFC9846" class="cite xref">RFC9846</a>]</span>.  Mutual TLS authentication of
+          client and server is REQUIRED, as in
+          <span>[<a href="#RFC5734" class="cite xref">RFC5734</a>]</span>; Registry policy governs which
+          client certificates are accepted and how they are managed.<a href="#section-2.6-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="aid-attributes">
+<section id="section-3">
+      <h2 id="name-agent-identity-object-attri">
+<a href="#section-3" class="section-number selfRef">3. </a><a href="#name-agent-identity-object-attri" class="section-name selfRef">Agent Identity Object Attributes</a>
+      </h2>
+<p id="section-3-1">
+        The EPP Agent Identity object carries only the provisioning
+        state required by the canonical Agent Identity Record in
+        <span>[<a href="#I-D.drake-agent-identity-registry" class="cite xref">I-D.drake-agent-identity-registry</a>]</span>.  Mutable
+        display, operator, contact, certification, capability, and
+        reputation attributes are intentionally not part of this
+        mapping.<a href="#section-3-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-3-2">
+        <dt id="section-3-2.1">Identifier</dt>
+        <dd style="margin-left: 1.5em" id="section-3-2.2">The server-allocated permanent canonical-form URN,
+        returned in <code>&lt;aid:id&gt;</code>.<a href="#section-3-2.2" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-3-2.3">Repository Object Identifier</dt>
+        <dd style="margin-left: 1.5em" id="section-3-2.4">Returned in <code>&lt;aid:roid&gt;</code>.<a href="#section-3-2.4" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-3-2.5">Statuses</dt>
+        <dd style="margin-left: 1.5em" id="section-3-2.6">See <a href="#aid-status" class="auto internal xref">Section 3.1</a>.<a href="#section-3-2.6" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-3-2.7">Maximum active trust tier</dt>
+        <dd style="margin-left: 1.5em" id="section-3-2.8">A server-derived summary of the strongest currently
+        active and assurance-qualified binding, using the Registry
+        taxonomy.  It is not client-settable.  It is
+        <code>&lt;aid:maxTrust&gt;</code> here, <code>maxActiveTrustTier</code>
+        in RDAP, and <code>max_active_trust_tier</code> in the Registry
+        record.<a href="#section-3-2.8" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-3-2.9">Bindings</dt>
+        <dd style="margin-left: 1.5em" id="section-3-2.10">One or more permanent bindings
+        (<a href="#device-bindings" class="auto internal xref">Section 2.2</a>), each carrying an anchor
+        fingerprint, hardware type code, Registry-recognized
+        manufacturer or evidence-profile identifier when applicable,
+        operational proof-key SPKI, binding
+        timestamp, and binding status.<a href="#section-3-2.10" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-3-2.11">Lifecycle approvers</dt>
+        <dd style="margin-left: 1.5em" id="section-3-2.12">Zero to four references, each a canonical identifier with
+        an optional anchor fingerprint, naming the identities whose
+        approval certain lifecycle operations require
+        (<a href="#approver-wire" class="auto internal xref">Section 4.2.6.3</a>).<a href="#section-3-2.12" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-3-2.13">Handle linkage</dt>
+        <dd style="margin-left: 1.5em" id="section-3-2.14">The Handle object naming this identity, if one exists.<a href="#section-3-2.14" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-3-2.15">Sponsorship and event data</dt>
+        <dd style="margin-left: 1.5em" id="section-3-2.16">The current sponsoring client identifier when one exists,
+        plus creating/updating client and event timestamps as in
+        <span>[<a href="#RFC5730" class="cite xref">RFC5730</a>]</span>.  Agent Identity objects do not
+        expire.  The current sponsor field is absent in the valid
+        no-authorized-Registrar state described in
+        <a href="#sponsorship" class="auto internal xref">Section 2.4</a>.<a href="#section-3-2.16" class="pilcrow">¶</a>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<div id="aid-status">
+<section id="section-3.1">
+        <h3 id="name-status-values">
+<a href="#section-3.1" class="section-number selfRef">3.1. </a><a href="#name-status-values" class="section-name selfRef">Status Values</a>
+        </h3>
+<p id="section-3.1-1">
+          An Agent Identity object MUST always have at least one
+          associated status value.  All status values of an Agent
+          Identity object are managed by the server; the sponsoring client
+          cannot add or remove any.  As in <span>[<a href="#RFC5731" class="cite xref">RFC5731</a>]</span>, "ok"
+          is the default status and MAY only be combined with no other
+          status.<a href="#section-3.1-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-3.1-2">
+          <dt id="section-3.1-2.1">ok</dt>
+          <dd style="margin-left: 1.5em" id="section-3.1-2.2">Normal state; no operations pending or prohibited.<a href="#section-3.1-2.2" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-3.1-2.3">inactive</dt>
+          <dd style="margin-left: 1.5em" id="section-3.1-2.4">The identity has been voluntarily decommissioned
+          (<a href="#aid-delete" class="auto internal xref">Section 4.2.3</a>).  All bindings are disabled,
+          the object no longer proves current AIRS control, and the
+          historical record is retained permanently.  This mapping
+          defines the meaning of <code>inactive</code> for Agent Identity
+          objects, not the meaning it has in <span>[<a href="#RFC5731" class="cite xref">RFC5731</a>]</span>;
+          public resolution reports it with the registered RDAP status
+          <code>inactive</code>.<a href="#section-3.1-2.4" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-3.1-2.5">hardwareLocked</dt>
+          <dd style="margin-left: 1.5em" id="section-3.1-2.6">The identity is irreversibly pinned to one anchor binding
+          (<a href="#hardware-lock" class="auto internal xref">Section 4.2.6.1</a>).  No later
+          <code>&lt;update&gt;</code> may add or remove a binding or migrate
+          to another anchor.  Registrar transfer and voluntary
+          decommissioning remain permitted.<a href="#section-3.1-2.6" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-3.1-2.7">sponsorHold</dt>
+          <dd style="margin-left: 1.5em" id="section-3.1-2.8">The actor has turned on the sponsor hold
+          (<a href="#sponsor-hold-wire" class="auto internal xref">Section 4.2.6.2</a>).  Server-managed; set and
+          cleared only by the operations of that section.<a href="#section-3.1-2.8" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-3.1-2.9">approverRequired</dt>
+          <dd style="margin-left: 1.5em" id="section-3.1-2.10">The actor has designated lifecycle approvers
+          (<a href="#approver-wire" class="auto internal xref">Section 4.2.6.3</a>).  Server-managed; set and
+          cleared only by the operation of that section.<a href="#section-3.1-2.10" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-3.1-2.11">pendingTransfer</dt>
+          <dd style="margin-left: 1.5em" id="section-3.1-2.12">A transfer request is awaiting completion
+          (<a href="#aid-transfer" class="auto internal xref">Section 4.2.5</a>).<a href="#section-3.1-2.12" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-3.1-2.13">serverUpdateProhibited, serverDeleteProhibited</dt>
+          <dd style="margin-left: 1.5em" id="section-3.1-2.14">Set by the Registry Operator only for technical processing
+          that must not be interleaved with changes, such as restoration
+          from escrow, and cleared when that processing ends.  They MUST
+          NOT be used to withhold an operation that carries valid actor
+          authorization beyond that processing.<a href="#section-3.1-2.14" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<p id="section-3.1-3">
+          There are no pendingCreate, pendingRenew, pendingDelete,
+          redemption, or Registrar-controlled transfer-prohibited
+          states.  Creation is synchronous, identities do not renew
+          or expire, decommissioning retains the historical object,
+          and Registrar transfer is authorized by the actor as
+          specified in <a href="#transfer-auth" class="auto internal xref">Section 4.2.5.1</a>.<a href="#section-3.1-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="aid-commands">
+<section id="section-4">
+      <h2 id="name-epp-command-mapping-for-age">
+<a href="#section-4" class="section-number selfRef">4. </a><a href="#name-epp-command-mapping-for-age" class="section-name selfRef">EPP Command Mapping for Agent Identity Objects</a>
+      </h2>
+<p id="section-4-1">
+        A detailed description of the EPP syntax and semantics can
+        be found in <span>[<a href="#RFC5730" class="cite xref">RFC5730</a>]</span>.  The command
+        mappings described here are specifically for use in
+        provisioning and managing Agent Identity objects via EPP.<a href="#section-4-1" class="pilcrow">¶</a></p>
+<p id="section-4-2">
+        A server recognizes a command that this mapping does not define
+        (the Agent Identity <code>&lt;renew&gt;</code> and the Handle
+        <code>&lt;transfer&gt;</code>) from the command element and the object
+        namespace, and MUST answer result code 2101 before it validates the
+        object payload against the schema.<a href="#section-4-2" class="pilcrow">¶</a></p>
+<div id="aid-query">
+<section id="section-4.1">
+        <h3 id="name-epp-query-commands">
+<a href="#section-4.1" class="section-number selfRef">4.1. </a><a href="#name-epp-query-commands" class="section-name selfRef">EPP Query Commands</a>
+        </h3>
+<div id="aid-check">
+<section id="section-4.1.1">
+          <h4 id="name-epp-check-command">
+<a href="#section-4.1.1" class="section-number selfRef">4.1.1. </a><a href="#name-epp-check-command" class="section-name selfRef">EPP &lt;check&gt; Command</a>
+          </h4>
+<p id="section-4.1.1-1">
+            Because canonical identifiers are server allocated, Agent
+            Identity <code>&lt;check&gt;</code> tests anchor-fingerprint
+            availability rather than object-name availability.  The
+            request contains an OPTIONAL <code>&lt;aid:ns&gt;</code> element
+            (default <code>global</code>) followed by one or more
+            <code>&lt;aid:anchorFp&gt;</code> values.  For production
+            <code>global</code>, these are the proposed enrolled anchor
+            identifiers whose reuse rules are defined in
+            <a href="#uniqueness" class="auto internal xref">Section 2.3</a>; for <code>test</code> they query
+            only the isolated non-production index.<a href="#section-4.1.1-1" class="pilcrow">¶</a></p>
+<p id="section-4.1.1-2">
+            The response contains one <code>&lt;aid:cd&gt;</code> per
+            requested fingerprint.  Its <code>avail</code> attribute is
+            true when the value is not already reserved by the
+            applicable index and false otherwise.  An OPTIONAL reason
+            is limited to a constant class such as "Bound".  A positive
+            response is advisory only and does not reserve the anchor;
+            transform-time enforcement remains authoritative.  The server
+            MUST limit the number of <code>&lt;aid:anchorFp&gt;</code> values in
+            one <code>&lt;check&gt;</code> by Registry policy, and answers a
+            larger request with result code 2306.<a href="#section-4.1.1-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="aid-info">
+<section id="section-4.1.2">
+          <h4 id="name-epp-info-command">
+<a href="#section-4.1.2" class="section-number selfRef">4.1.2. </a><a href="#name-epp-info-command" class="section-name selfRef">EPP &lt;info&gt; Command</a>
+          </h4>
+<p id="section-4.1.2-1">
+            EPP <code>&lt;info&gt;</code> retrieves an Agent Identity object
+            by canonical identifier.  A current sponsoring client
+            receives the provisioning state needed to manage its
+            object, including the binding inventory, the designated
+            <code>&lt;aid:approver&gt;</code> references, and current
+            proof-key information exposed by this mapping.  Other EPP
+            clients MUST NOT receive <code>&lt;aid:binding&gt;</code> or
+            <code>&lt;aid:approver&gt;</code> elements or operational
+            proof-key material, and receive <code>&lt;aid:handle&gt;</code>,
+            <code>&lt;aid:maxTrust&gt;</code>, and the creating and updating
+            client information only where Registry policy states an
+            operational need for them; otherwise they receive what public
+            resolution publishes: the canonical identifier, status values,
+            and sponsoring client.  The current <code>&lt;aid:clID&gt;</code> is omitted
+            when the identity has no sponsoring Registrar.<a href="#section-4.1.2-1" class="pilcrow">¶</a></p>
+<p id="section-4.1.2-2">
+            An OPTIONAL <code>&lt;aid:challenge op="..."/&gt;</code> child
+            requests the fresh Registry actor-authorization challenge
+            defined in <a href="#actor-challenge" class="auto internal xref">Section 4.1.3</a>.  When granted,
+            the response includes <code>&lt;aid:authChallenge&gt;</code> in
+            <code>&lt;aid:infData&gt;</code>.  Challenge issuance does not
+            widen disclosure of binding information and does not itself
+            authorize any transform.<a href="#section-4.1.2-2" class="pilcrow">¶</a></p>
+<p id="section-4.1.2-3">
+            The full request and response element order is defined by
+            <a href="#aid-schema" class="auto internal xref">Section 13.1</a>.  For example, an unsponsored
+            identity's response omits <code>&lt;aid:clID&gt;</code> while
+            retaining its canonical identifier, lifecycle status, and
+            historical event data.<a href="#section-4.1.2-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="actor-challenge">
+<section id="section-4.1.3">
+          <h4 id="name-actor-authorization-challen">
+<a href="#section-4.1.3" class="section-number selfRef">4.1.3. </a><a href="#name-actor-authorization-challen" class="section-name selfRef">Actor-Authorization Challenge</a>
+          </h4>
+<p id="section-4.1.3-1">
+            Before a client submits a transform requiring actor
+            authorization, it obtains a fresh challenge from the
+            Registry Operator.  The client sends an EPP
+            <code>&lt;info&gt;</code> command for the canonical identifier
+            with an OPTIONAL <code>&lt;aid:challenge&gt;</code> child whose
+            required <code>op</code> attribute is one of
+            <code>bindingUpdate</code>, <code>tierTransition</code>,
+            <code>hardwareLock</code>, <code>registrarTransfer</code>,
+            <code>transferCancel</code>, <code>sponsorHold</code>,
+            <code>approverChange</code>, or <code>decommission</code>.
+            Requesting a challenge has no transform semantics and
+            grants the requesting Registrar no authority over the
+            object.<a href="#section-4.1.3-1" class="pilcrow">¶</a></p>
+<p id="section-4.1.3-2">
+            If the client is an accredited Registrar permitted to
+            relay the requested operation, the successful
+            <code>&lt;info&gt;</code> response includes an
+            <code>&lt;aid:authChallenge&gt;</code> child containing
+            <code>&lt;aid:challengeId&gt;</code>, at least 128 bits of
+            unpredictable server-generated
+            <code>&lt;aid:nonce&gt;</code>, the operation identifier, and
+            <code>&lt;aid:expires&gt;</code>.  The server issues
+            <code>&lt;aid:expires&gt;</code> in UTC in the form
+            <code>YYYY-MM-DDThh:mm:ssZ</code>, with no fractional seconds.
+            The challenge is
+            single-use.  The Registry MUST reject reuse after one
+            successful transform and MUST reject it for another
+            object, operation, or after expiry.  A challenge MAY be
+            issued while the identity has no current sponsor; this
+            enables an accredited gaining Registrar to relay an
+            actor-authorized transfer without a losing Registrar.<a href="#section-4.1.3-2" class="pilcrow">¶</a></p>
+<p id="section-4.1.3-3">
+            Challenge issuance follows the transform's relay authority.
+            Binding changes, hardware lock, approver changes, transfer
+            cancellation, and sponsor hold are relayed only by the
+            current sponsoring Registrar.  A Registrar
+            transfer challenge is issued to the accredited gaining Registrar
+            named by the eventual transfer target.  A decommission challenge
+            may be issued to the current sponsor or, when no sponsor exists,
+            to another accredited Registrar acting only as a relay.  These
+            rules do not grant a Registrar actor-control authority; the
+            signed proof remains mandatory.<a href="#section-4.1.3-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="aid-transfer-query">
+<section id="section-4.1.4">
+          <h4 id="name-epp-transfer-query-command">
+<a href="#section-4.1.4" class="section-number selfRef">4.1.4. </a><a href="#name-epp-transfer-query-command" class="section-name selfRef">EPP &lt;transfer&gt; Query Command</a>
+          </h4>
+<p id="section-4.1.4-1">
+            The EPP <code>&lt;transfer&gt;</code> command with the
+            "op" attribute value "query" retrieves the state of
+            the most recent transfer request for an Agent
+            Identity object.  No authorization proof is required
+            for the query form, but the server MUST reject
+            queries from clients that are neither the current
+            sponsoring client nor the requesting client of the
+            transfer with error 2201.<a href="#section-4.1.4-1" class="pilcrow">¶</a></p>
+<p id="section-4.1.4-2">Example &lt;transfer&gt; query command:<a href="#section-4.1.4-2" class="pilcrow">¶</a></p>
+<div class="lang-xml sourcecode" id="section-4.1.4-3">
+<pre>
+C:&lt;?xml version="1.0" encoding="UTF-8" standalone="no"?&gt;
+C:&lt;epp xmlns="urn:ietf:params:xml:ns:epp-1.0"&gt;
+C:  &lt;command&gt;
+C:    &lt;transfer op="query"&gt;
+C:      &lt;aid:transfer
+C:        xmlns:aid="urn:ietf:params:xml:ns:epp:aid-1.0"&gt;
+C:        &lt;aid:id&gt;urn:aid:global:id-qkckh-xxtcw-cxbvp-gpskg&lt;/aid:id&gt;
+C:      &lt;/aid:transfer&gt;
+C:    &lt;/transfer&gt;
+C:    &lt;clTRID&gt;ABC-12351&lt;/clTRID&gt;
+C:  &lt;/command&gt;
+C:&lt;/epp&gt;
+</pre><a href="#section-4.1.4-3" class="pilcrow">¶</a>
+</div>
+<p id="section-4.1.4-4">Example &lt;transfer&gt; query response:<a href="#section-4.1.4-4" class="pilcrow">¶</a></p>
+<div class="lang-xml sourcecode" id="section-4.1.4-5">
+<pre>
+S:&lt;?xml version="1.0" encoding="UTF-8" standalone="no"?&gt;
+S:&lt;epp xmlns="urn:ietf:params:xml:ns:epp-1.0"&gt;
+S:  &lt;response&gt;
+S:    &lt;result code="1000"&gt;
+S:      &lt;msg&gt;Command completed successfully&lt;/msg&gt;
+S:    &lt;/result&gt;
+S:    &lt;resData&gt;
+S:      &lt;aid:trnData
+S:        xmlns:aid="urn:ietf:params:xml:ns:epp:aid-1.0"&gt;
+S:        &lt;aid:id&gt;urn:aid:global:id-qkckh-xxtcw-cxbvp-gpskg&lt;/aid:id&gt;
+S:        &lt;aid:trStatus&gt;pending&lt;/aid:trStatus&gt;
+S:        &lt;aid:reID&gt;NEWREG&lt;/aid:reID&gt;
+S:        &lt;aid:reDate&gt;2026-07-07T02:16:04Z&lt;/aid:reDate&gt;
+S:        &lt;aid:acID&gt;1IDCOM&lt;/aid:acID&gt;
+S:        &lt;aid:acDate&gt;2026-07-12T02:16:04Z&lt;/aid:acDate&gt;
+S:      &lt;/aid:trnData&gt;
+S:    &lt;/resData&gt;
+S:    &lt;trID&gt;
+S:      &lt;clTRID&gt;ABC-12351&lt;/clTRID&gt;
+S:      &lt;svTRID&gt;54327-XYZ&lt;/svTRID&gt;
+S:    &lt;/trID&gt;
+S:  &lt;/response&gt;
+S:&lt;/epp&gt;
+</pre><a href="#section-4.1.4-5" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+<div id="aid-poll">
+<section id="section-4.1.5">
+          <h4 id="name-epp-poll-command">
+<a href="#section-4.1.5" class="section-number selfRef">4.1.5. </a><a href="#name-epp-poll-command" class="section-name selfRef">EPP &lt;poll&gt; Command</a>
+          </h4>
+<p id="section-4.1.5-1">
+            This mapping does not alter the EPP poll mechanism of
+            <span>[<a href="#RFC5730" class="cite xref">RFC5730</a>]</span>.  Agent Identity transfer notifications
+            use the <code>&lt;aid:trnData&gt;</code> defined by this mapping.
+            Other Registry service notifications MAY use ordinary EPP service
+            messages and do not themselves authorize any object transformation.<a href="#section-4.1.5-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="aid-transform">
+<section id="section-4.2">
+        <h3 id="name-epp-transform-commands">
+<a href="#section-4.2" class="section-number selfRef">4.2. </a><a href="#name-epp-transform-commands" class="section-name selfRef">EPP Transform Commands</a>
+        </h3>
+<div id="actor-auth-wire">
+<section id="section-4.2.1">
+          <h4 id="name-actor-authorization">
+<a href="#section-4.2.1" class="section-number selfRef">4.2.1. </a><a href="#name-actor-authorization" class="section-name selfRef">Actor Authorization</a>
+          </h4>
+<p id="section-4.2.1-1">
+            EPP client authentication proves which Registrar sent a
+            command; it does not prove the actor consent required by
+            the Registry architecture.  A transform that changes
+            active binding/proof-key state, sponsoring Registrar,
+            irreversible hardware-lock state, approver designation,
+            or lifecycle state therefore carries one or more
+            <code>&lt;aid:actorAuth&gt;</code> elements.  Each element is a
+            compact JSON Web Signature (JWS)
+            <span>[<a href="#RFC7515" class="cite xref">RFC7515</a>]</span> produced by an operational proof
+            key over a JSON object.  The JWS protected header MUST
+            contain exactly two members: <code>alg</code>, naming an asymmetric signature algorithm registered in
+            the IANA JSON Web Signature and Encryption Algorithms registry
+            established by <span>[<a href="#RFC7518" class="cite xref">RFC7518</a>]</span>, compatible with the
+            authoritative proof public key, and
+            permitted by Registry cryptographic policy; and
+            <code>typ="airs-actor-auth+jws"</code>.  This <code>typ</code> value is
+            private to this mapping and is not a registered media type; it
+            exists so that an actor authorization cannot be accepted as any
+            other JWS.  The <code>none</code> algorithm,
+            MAC algorithms, algorithm/key-type mismatches, and additional
+            protected-header members MUST be rejected.  Verification uses
+            the authoritative active proof key in the Registry record, or
+            the proposed binding's proof key where this section explicitly
+            requires a candidate proof; a JWS never supplies its own
+            authority key.<a href="#section-4.2.1-1" class="pilcrow">¶</a></p>
+<p id="section-4.2.1-2">
+            The JWS payload is a UTF-8 JSON object
+            <span>[<a href="#RFC8259" class="cite xref">RFC8259</a>]</span> with exactly these top-level
+            members: <code>v</code> (integer 1), <code>aid</code> (canonical
+            identifier), <code>op</code>, <code>role</code> ("current",
+            "candidate", or "approver"), <code>anchor_fp</code> (the signing
+            binding's anchor fingerprint), <code>challenge_id</code>,
+            <code>nonce</code> (base64url), <code>expires</code> (the
+            challenge expiry as issued), and <code>target</code>.
+            <code>v</code> MUST be 1.  <code>aid</code>, <code>op</code>,
+            <code>role</code>, and <code>anchor_fp</code> MUST match the
+            transform and signing binding; <code>challenge_id</code> and
+            <code>nonce</code> MUST exactly match the unconsumed Registry
+            challenge, and <code>expires</code> MUST denote the same instant.
+            The server compares
+            <code>target</code> semantically with the EPP transform; JSON
+            member ordering and insignificant whitespace are therefore
+            not part of the protocol.  Unknown top-level or target
+            members MUST cause authorization failure.<a href="#section-4.2.1-2" class="pilcrow">¶</a></p>
+<p id="section-4.2.1-3">
+            The <code>target</code> object is operation-specific:<a href="#section-4.2.1-3" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-4.2.1-4">
+            <dt id="section-4.2.1-4.1">bindingUpdate</dt>
+            <dd style="margin-left: 1.5em" id="section-4.2.1-4.2">
+              <code>add</code> is an array containing each proposed
+            binding's <code>anchor_fp</code>, SHA-256 digest of the DER
+            proof-key SPKI as <code>proof_key_sha256</code> encoded as
+            exactly 64 lowercase hexadecimal characters, and
+            <code>hw_type</code>; <code>mfr</code> is included only when the
+            corresponding <code>&lt;aid:mfr&gt;</code> element is present.
+            <code>disable</code> is an array of anchor fingerprints.  The
+            server compares both arrays as sets to the command;
+            duplicate entries are invalid.<a href="#section-4.2.1-4.2" class="pilcrow">¶</a>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-4.2.1-4.3">tierTransition</dt>
+            <dd style="margin-left: 1.5em" id="section-4.2.1-4.4">The same target shape as <code>bindingUpdate</code>, but
+            <code>disable</code> MUST name every active old-group binding
+            and <code>add</code> contains the proposed higher-group
+            binding or bindings.<a href="#section-4.2.1-4.4" class="pilcrow">¶</a>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-4.2.1-4.5">hardwareLock</dt>
+            <dd style="margin-left: 1.5em" id="section-4.2.1-4.6">
+              <code>anchor_fp</code> identifies the sole binding being
+            irreversibly retained.<a href="#section-4.2.1-4.6" class="pilcrow">¶</a>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-4.2.1-4.7">sponsorHold</dt>
+            <dd style="margin-left: 1.5em" id="section-4.2.1-4.8">
+              <code>hold</code> is <code>true</code> to turn the hold on or
+            <code>false</code> to turn it off.<a href="#section-4.2.1-4.8" class="pilcrow">¶</a>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-4.2.1-4.9">approverChange</dt>
+            <dd style="margin-left: 1.5em" id="section-4.2.1-4.10">
+              <code>approvers</code> is an array holding the proposed
+            designation in the order sent, each member an object with
+            <code>aid</code> and, only when the reference carries one,
+            <code>anchor_fp</code>; it is empty to clear the designation.<a href="#section-4.2.1-4.10" class="pilcrow">¶</a>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-4.2.1-4.11">registrarTransfer</dt>
+            <dd style="margin-left: 1.5em" id="section-4.2.1-4.12">
+              <code>gaining_clid</code> is the EPP client identifier of
+            the gaining Registrar.<a href="#section-4.2.1-4.12" class="pilcrow">¶</a>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-4.2.1-4.13">decommission and transferCancel</dt>
+            <dd style="margin-left: 1.5em" id="section-4.2.1-4.14">
+              <code>target</code> is an empty object; the canonical
+            identifier and operation already bind the action.<a href="#section-4.2.1-4.14" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+</dl>
+<p id="section-4.2.1-5">
+            A valid current-role proof MUST verify with a currently
+            active operational proof key whose binding is identified
+            by <code>anchor_fp</code>.  For each binding being added, a
+            candidate-role proof over the same challenge and target
+            MUST additionally verify with that proposed binding's
+            submitted <code>&lt;aid:proofKey&gt;</code>.  Cross-group
+            transitions therefore include at least one current-role
+            and one candidate-role proof over the same challenge.
+            A missing, malformed, expired, replayed, mismatched, or
+            invalid actor authorization MUST be rejected with EPP
+            result code 2202 ("Invalid authorization information").<a href="#section-4.2.1-5" class="pilcrow">¶</a></p>
+<p id="section-4.2.1-6">
+            While the <code>approverRequired</code> status is present, a
+            transform of operation <code>bindingUpdate</code>,
+            <code>tierTransition</code>, <code>hardwareLock</code>,
+            <code>approverChange</code>, or <code>decommission</code> MUST also
+            carry one approver proof.  An approver proof is an
+            <code>&lt;aid:actorAuth&gt;</code> over the same challenge and
+            target, in which <code>aid</code> is the identity being changed
+            and <code>role</code> is "approver", signed by an active binding
+            that a designated reference accepts: any active binding of
+            the identity the reference names or, when the reference
+            carries an anchor fingerprint, the binding with that
+            fingerprint.  A current-role proof by such a binding of the
+            identity itself also serves as the approver proof.  For an
+            <code>approverChange</code>, with or without the status, each
+            reference of the proposed designation that the current
+            designation does not contain needs a proof, of either role,
+            by a binding that it accepts.  A missing or invalid approver
+            proof is rejected with result code 2202.<a href="#section-4.2.1-6" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="aid-create">
+<section id="section-4.2.2">
+          <h4 id="name-epp-create-command">
+<a href="#section-4.2.2" class="section-number selfRef">4.2.2. </a><a href="#name-epp-create-command" class="section-name selfRef">EPP &lt;create&gt; Command</a>
+          </h4>
+<p id="section-4.2.2-1">
+            The EPP <code>&lt;create&gt;</code> command provisions a new
+            Agent Identity object.  The client supplies
+            <code>&lt;aid:ns&gt;</code> with value <code>global</code> or
+            <code>test</code> and one or more bindings as defined in
+            <a href="#device-bindings" class="auto internal xref">Section 2.2</a>.  A production Registrar
+            MUST NOT submit <code>global</code> creation until it has
+            completed the tier-appropriate enrollment ceremony in
+            <span>[<a href="#I-D.drake-agent-identity-registry" class="cite xref">I-D.drake-agent-identity-registry</a>]</span>,
+            including proof of control of each operational proof key
+            and validation of its relationship to the submitted anchor.
+            The Registry trusts that accredited enrollment assertion;
+            this initial creation has no pre-existing actor proof key
+            with which to authorize itself.<a href="#section-4.2.2-1" class="pilcrow">¶</a></p>
+<p id="section-4.2.2-2">
+            The server MUST atomically validate the submitted binding
+            set against the Registry compatibility rules and the
+            applicable authoritative anchor index.  Any anchor reuse or
+            binding-set violation MUST be rejected with EPP result code
+            2308.  For an anchor collision, the server SHOULD identify
+            the offending <code>&lt;aid:anchorFp&gt;</code> in
+            <code>&lt;extValue&gt;</code> with a constant reason such as
+            "Anchor bound", but MUST NOT identify the holding object or
+            Registrar.  On success the server allocates the canonical
+            identifier, creates the permanent binding records, derives
+            the maximum active trust tier, and records the submitting
+            client as creating and current sponsoring client.<a href="#section-4.2.2-2" class="pilcrow">¶</a></p>
+<p id="section-4.2.2-3">
+            The successful <code>&lt;create&gt;</code> response returns
+            <code>&lt;aid:creData&gt;</code> containing the allocated
+            canonical identifier, repository object identifier, and
+            creation date.  The complete request/response syntax is
+            defined by <a href="#aid-schema" class="auto internal xref">Section 13.1</a>.<a href="#section-4.2.2-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="aid-delete">
+<section id="section-4.2.3">
+          <h4 id="name-epp-delete-command">
+<a href="#section-4.2.3" class="section-number selfRef">4.2.3. </a><a href="#name-epp-delete-command" class="section-name selfRef">EPP &lt;delete&gt; Command</a>
+          </h4>
+<p id="section-4.2.3-1">
+            For an Agent Identity object, EPP
+            <code>&lt;delete&gt;</code> means voluntary irreversible
+            decommissioning, not erasure.  The command contains the
+            canonical identifier and a valid
+            <code>&lt;aid:actorAuth&gt;</code> for operation
+            <code>decommission</code> using a fresh Registry challenge
+            from <a href="#actor-challenge" class="auto internal xref">Section 4.1.3</a>, plus the approver
+            proof of <a href="#approver-wire" class="auto internal xref">Section 4.2.6.3</a> while the
+            <code>approverRequired</code> status is present.  An accredited
+            Registrar MAY relay this command even when the identity
+            currently has no sponsoring Registrar.  No Registrar,
+            Registry Operator, or Governance Authority is granted an
+            administrative decommission bypass.<a href="#section-4.2.3-1" class="pilcrow">¶</a></p>
+<p id="section-4.2.3-2">
+            On successful authorization the server atomically disables
+            every active binding, sets the identity lifecycle status to
+            <code>inactive</code>, and retains the canonical record and all
+            anchor/proof-key history permanently.  A linked Handle
+            remains historically bound and reserved to the identity;
+            decommissioning does not reassign it.  There is no redemption
+            grace period because no identity record is pending purge.<a href="#section-4.2.3-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="aid-renew">
+<section id="section-4.2.4">
+          <h4 id="name-epp-renew-command">
+<a href="#section-4.2.4" class="section-number selfRef">4.2.4. </a><a href="#name-epp-renew-command" class="section-name selfRef">EPP &lt;renew&gt; Command</a>
+          </h4>
+<p id="section-4.2.4-1">
+            Renewal semantics do not apply to Agent Identity
+            objects: they have no expiry or validity period.
+            This mapping defines no <code>&lt;renew&gt;</code>
+            element for Agent Identity objects, and a server MUST
+            respond to any attempt with error 2101 ("Unimplemented
+            command").<a href="#section-4.2.4-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="aid-transfer">
+<section id="section-4.2.5">
+          <h4 id="name-epp-transfer-command">
+<a href="#section-4.2.5" class="section-number selfRef">4.2.5. </a><a href="#name-epp-transfer-command" class="section-name selfRef">EPP &lt;transfer&gt; Command</a>
+          </h4>
+<p id="section-4.2.5-1">
+            EPP <code>&lt;transfer op="request"&gt;</code> changes only the
+            identity's current sponsoring Registrar.  The request is
+            submitted by the gaining Registrar and contains the canonical
+            identifier plus actor authorization for operation
+            <code>registrarTransfer</code>, whose target
+            <code>gaining_clid</code> MUST equal the EPP session client.
+            Binding history, identifier, lifecycle state, and Handle
+            linkage do not change.<a href="#section-4.2.5-1" class="pilcrow">¶</a></p>
+<div id="transfer-auth">
+<section id="section-4.2.5.1">
+            <h5 id="name-transfer-authorization">
+<a href="#section-4.2.5.1" class="section-number selfRef">4.2.5.1. </a><a href="#name-transfer-authorization" class="section-name selfRef">Transfer Authorization</a>
+            </h5>
+<p id="section-4.2.5.1-1">
+              Transfer uses the generic Registry challenge and
+              <code>&lt;aid:actorAuth&gt;</code> construction of
+              <a href="#actor-challenge" class="auto internal xref">Section 4.1.3</a> and
+              <a href="#actor-auth-wire" class="auto internal xref">Section 4.2.1</a>.  The current-role
+              signature MUST verify with an active operational proof key.
+              There is no EPP authorization-information password and the
+              losing Registrar's consent is not part of authorization.<a href="#section-4.2.5.1-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="transfer-processing">
+<section id="section-4.2.5.2">
+            <h5 id="name-transfer-processing">
+<a href="#section-4.2.5.2" class="section-number selfRef">4.2.5.2. </a><a href="#name-transfer-processing" class="section-name selfRef">Transfer Processing</a>
+            </h5>
+<p id="section-4.2.5.2-1">
+              When a current sponsor exists, a verified request MAY enter
+              <code>pendingTransfer</code> for a Registry-policy notification
+              interval.  The server records the anchor fingerprint of the
+              binding that authorized the request.  The losing
+              Registrar is notified through the EPP poll queue, but the
+              notification grants no veto over an actor-authorized transfer.
+              Immediately before deferred completion the server
+              MUST verify that the identity remains operational and the
+              authorizing binding remains active; if
+              not, the pending authorization is canceled and a fresh
+              Registry challenge and actor authorization are required.
+              Other actor-authorized operations remain permitted while the
+              transfer is pending.<a href="#section-4.2.5.2-1" class="pilcrow">¶</a></p>
+<p id="section-4.2.5.2-2">
+              When the identity has no current sponsor, the Registry MUST
+              NOT impose a losing-Registrar approval, notification, or
+              waiting step.  A valid request from an accredited gaining
+              Registrar completes immediately.  On completion the gaining
+              client becomes current sponsor of the Agent Identity and of
+              its linked Handle, if any.  The Handle remains the same
+              object and label.<a href="#section-4.2.5.2-2" class="pilcrow">¶</a></p>
+<p id="section-4.2.5.2-3">
+              <code>&lt;transfer op="approve"&gt;</code> MAY complete a
+              pending transfer early when sent by the current sponsor;
+              <code>cancel</code> MAY be sent by the gaining client, or by the
+              current sponsor with actor authorization for operation
+              <code>transferCancel</code>, so that the actor can stop a pending
+              transfer without the gaining Registrar's agreement.  The
+              <code>reject</code> option is not implemented for Agent Identity
+              objects because the losing Registrar has no veto; a server
+              receiving that option MUST return result code 2102
+              ("Unimplemented option").<a href="#section-4.2.5.2-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="aid-update">
+<section id="section-4.2.6">
+          <h4 id="name-epp-update-command">
+<a href="#section-4.2.6" class="section-number selfRef">4.2.6. </a><a href="#name-epp-update-command" class="section-name selfRef">EPP &lt;update&gt; Command</a>
+          </h4>
+<p id="section-4.2.6-1">
+            EPP <code>&lt;update&gt;</code> manages binding state, the
+            irreversible hardware lock, and the lifecycle approvers.
+            Every change to binding state, hardware lock, or approvers
+            requires the actor authorization of
+            <a href="#actor-auth-wire" class="auto internal xref">Section 4.2.1</a>.  An Agent Identity
+            <code>&lt;update&gt;</code> command is accepted only from the current
+            sponsoring Registrar; an unsponsored actor first selects a
+            Registrar using <a href="#aid-transfer" class="auto internal xref">Section 4.2.5</a>.<a href="#section-4.2.6-1" class="pilcrow">¶</a></p>
+<p id="section-4.2.6-2">
+            An Agent Identity <code>&lt;update&gt;</code> MUST contain at least
+            one effective change.  An update containing only
+            <code>&lt;aid:id&gt;</code>, or an empty <code>&lt;aid:chg&gt;</code>,
+            MUST be rejected with result code 2306.  A single
+            <code>&lt;update&gt;</code> command MUST contain at most one
+            actor-controlled operation: a binding update or tier transition,
+            hardware lock, approver change, or sponsor hold change.  A hold
+            release is sent in its own sponsor-only <code>&lt;update&gt;</code>.
+            Servers MUST reject combinations that would require more than one
+            <code>op</code> value or more than one operation-specific signed
+            <code>target</code>.<a href="#section-4.2.6-2" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-4.2.6-3">
+            <dt id="section-4.2.6-3.1">&lt;aid:add&gt; and &lt;aid:rem&gt;</dt>
+            <dd style="margin-left: 1.5em" id="section-4.2.6-3.2">A same-compatibility-group binding change uses operation
+            <code>bindingUpdate</code>.  <code>&lt;aid:add&gt;</code> carries
+            each complete proposed binding and
+            <code>&lt;aid:rem&gt;</code> names bindings by
+            <code>&lt;aid:anchorFp&gt;</code>; removal permanently disables
+            the binding rather than erasing it.  The request MUST contain
+            at least one current-role actor proof and one candidate-role
+            proof for each new binding, all over the same challenge and
+            target.  The server MUST NOT commit a non-decommissioning
+            update that leaves the identity with no active proof key.
+            It MUST likewise reject with result code 2308 an update
+            that leaves a non-empty designation of lifecycle approvers
+            with no reference that an active binding can satisfy.<a href="#section-4.2.6-3.2" class="pilcrow">¶</a>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-4.2.6-3.3">Cross-group transition</dt>
+            <dd style="margin-left: 1.5em" id="section-4.2.6-3.4">An upward compatibility-group transition uses operation
+            <code>tierTransition</code>.  The removal set MUST name every
+            currently active old-group binding, the addition set contains
+            the proposed higher-group binding(s), and current and candidate
+            keys sign the same Registry challenge/target.  The server
+            commits the addition and permanent old-group disablement
+            atomically.  A downgrade MUST be rejected with result code
+            2308.<a href="#section-4.2.6-3.4" class="pilcrow">¶</a>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-4.2.6-3.5">&lt;aid:chg&gt;</dt>
+            <dd style="margin-left: 1.5em" id="section-4.2.6-3.6">Carries the irreversible <code>&lt;aid:hardwareLock&gt;</code>,
+            the <code>&lt;aid:sponsorHold&gt;</code> change, a sponsor's
+            <code>&lt;aid:holdRelease&gt;</code>, or the
+            <code>&lt;aid:approvers&gt;</code> designation.  No display,
+            operator, contact, or other higher-layer metadata is
+            carried by this mapping.<a href="#section-4.2.6-3.6" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+</dl>
+<p id="section-4.2.6-4">
+            The server validates and commits each transform atomically for
+            the Agent Identity object, against the state at the moment of
+            commit: each signing binding is still active, the compatibility
+            rules hold, and an active proof key remains.  When two commands
+            race, the second is evaluated against the result of the first.
+            A challenge is consumed only by a successful transform.<a href="#section-4.2.6-4" class="pilcrow">¶</a></p>
+<p id="section-4.2.6-5">
+            The server recomputes the maximum active trust tier from
+            active, assurance-qualified bindings after every committed
+            binding mutation.  Anchor collisions and binding policy
+            violations use result code 2308 and the non-disclosure rule of
+            <a href="#uniqueness" class="auto internal xref">Section 2.3</a>.<a href="#section-4.2.6-5" class="pilcrow">¶</a></p>
+<div id="hardware-lock">
+<section id="section-4.2.6.1">
+            <h5 id="name-hardware-lock">
+<a href="#section-4.2.6.1" class="section-number selfRef">4.2.6.1. </a><a href="#name-hardware-lock" class="section-name selfRef">Hardware Lock</a>
+            </h5>
+<p id="section-4.2.6.1-1">
+              Setting <code>&lt;aid:hardwareLock&gt;true</code> requests
+              the irreversible single-binding profile.  The command MUST
+              contain operation <code>hardwareLock</code> actor authorization
+              signed by the sole active binding being retained, and its
+              target <code>anchor_fp</code> MUST identify that binding.  The
+              server rejects the request unless exactly one active binding
+              exists, rejects <code>false</code> in every circumstance with
+              result code 2306, and on
+              success permanently rejects any later <code>&lt;update&gt;</code>
+              that adds or removes a binding or migrates to another anchor.
+              Registrar transfer and voluntary decommissioning remain
+              possible.<a href="#section-4.2.6.1-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="sponsor-hold-wire">
+<section id="section-4.2.6.2">
+            <h5 id="name-sponsor-hold">
+<a href="#section-4.2.6.2" class="section-number selfRef">4.2.6.2. </a><a href="#name-sponsor-hold" class="section-name selfRef">Sponsor Hold</a>
+            </h5>
+<p id="section-4.2.6.2-1">
+              Setting <code>&lt;aid:sponsorHold&gt;</code> in
+              <code>&lt;aid:chg&gt;</code> turns the sponsor hold of the
+              registry architecture on (<code>true</code>) or off
+              (<code>false</code>).  The command MUST contain operation
+              <code>sponsorHold</code> actor authorization.  While the
+              <code>sponsorHold</code> status is present and the identity has a
+              sponsoring Registrar, the server MUST reject with result code
+              2304 a binding update, tier transition, Registrar transfer,
+              decommissioning, or turning the hold off, unless the
+              sponsoring Registrar has recorded a release for that kind of
+              operation.  Each of those operations still needs its own actor
+              authorization.<a href="#section-4.2.6.2-1" class="pilcrow">¶</a></p>
+<p id="section-4.2.6.2-2">
+              The sponsoring Registrar records a release with
+              <code>&lt;aid:holdRelease&gt;</code> in <code>&lt;aid:chg&gt;</code>,
+              naming the kind of operation.  A release carries no
+              <code>&lt;aid:actorAuth&gt;</code>, is used up by the next
+              successful operation of that kind, and lapses after a
+              Registry-policy interval.  The server clears the
+              <code>sponsorHold</code> status when the sponsorship ends or
+              changes.<a href="#section-4.2.6.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="approver-wire">
+<section id="section-4.2.6.3">
+            <h5 id="name-lifecycle-approvers">
+<a href="#section-4.2.6.3" class="section-number selfRef">4.2.6.3. </a><a href="#name-lifecycle-approvers" class="section-name selfRef">Lifecycle Approvers</a>
+            </h5>
+<p id="section-4.2.6.3-1">
+              Setting <code>&lt;aid:approvers&gt;</code> in
+              <code>&lt;aid:chg&gt;</code> replaces the identity's whole
+              designation of lifecycle approvers of the registry
+              architecture with the <code>&lt;aid:approver&gt;</code>
+              elements it contains, at most four; an empty element
+              clears it.  An <code>&lt;aid:approver&gt;</code> carries an
+              <code>&lt;aid:id&gt;</code> and, optionally, an
+              <code>&lt;aid:anchorFp&gt;</code>.  The command MUST contain
+              operation <code>approverChange</code> actor authorization and
+              the approver proofs that
+              <a href="#actor-auth-wire" class="auto internal xref">Section 4.2.1</a> requires.  The server
+              rejects with result code 2306 more than four references,
+              a duplicate, a reference to an identity of a different
+              namespace, a self-reference without a fingerprint, or no
+              effective change, and with result code 2308 a change that
+              would leave a non-empty designation with no reference that
+              an active binding can satisfy.<a href="#section-4.2.6.3-1" class="pilcrow">¶</a></p>
+<p id="section-4.2.6.3-2">
+              While the <code>approverRequired</code> status is present, the
+              server MUST reject with result code 2202 a binding update,
+              tier transition, hardware lock, approver change, or
+              decommission that lacks the approver proof of
+              <a href="#actor-auth-wire" class="auto internal xref">Section 4.2.1</a>.  Registrar transfer,
+              transfer cancellation, and sponsor hold changes are not
+              gated.  The designation belongs to the identity, not to
+              its sponsorship: the server does not clear it when the
+              sponsorship ends or changes, and only the sponsoring
+              client receives it in <code>&lt;info&gt;</code>.<a href="#section-4.2.6.3-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+</section>
+</div>
+</section>
+</div>
+<div id="handle-attributes">
+<section id="section-5">
+      <h2 id="name-handle-object-attributes">
+<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-handle-object-attributes" class="section-name selfRef">Handle Object Attributes</a>
+      </h2>
+<p id="section-5-1">
+        A Handle object provisions the optional human-readable alias
+        defined by the Registry specification.  It contains the
+        handle-form URN, repository object identifier, immutable link
+        to one canonical Agent Identity identifier, status values,
+        OPTIONAL current sponsorship, event data, and an expiry date.
+        Handle syntax and retirement semantics are owned by
+        <span>[<a href="#I-D.drake-agent-identity-registry" class="cite xref">I-D.drake-agent-identity-registry</a>]</span> and are
+        not redefined here.<a href="#section-5-1" class="pilcrow">¶</a></p>
+<p id="section-5-2">
+        When the linked Agent Identity has a current sponsoring
+        Registrar, the Handle MUST have the same sponsor.  When the
+        identity enters the valid no-current-Registrar state, the
+        Handle becomes unsponsored too: its identity linkage and label
+        reservation remain intact and <code>&lt;aidHandle:clID&gt;</code>
+        is absent.  Expiry or disablement never causes the label to be
+        assigned to another identity.  An
+        actor-authorized identity transfer establishes the gaining
+        Registrar as sponsor of both objects.<a href="#section-5-2" class="pilcrow">¶</a></p>
+<div id="handle-status">
+<section id="section-5.1">
+        <h3 id="name-status-values-2">
+<a href="#section-5.1" class="section-number selfRef">5.1. </a><a href="#name-status-values-2" class="section-name selfRef">Status Values</a>
+        </h3>
+<span class="break"></span><dl class="dlParallel" id="section-5.1-1">
+          <dt id="section-5.1-1.1">ok</dt>
+          <dd style="margin-left: 1.5em" id="section-5.1-1.2">Normal state.  MAY only be combined with no other
+          status; managed solely by the server.<a href="#section-5.1-1.2" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-5.1-1.3">disabled</dt>
+          <dd style="margin-left: 1.5em" id="section-5.1-1.4">The handle does not currently resolve as an active
+          alias.  It may result from non-renewal after applicable
+          grace processing, voluntary release, or decommissioning of
+          the linked identity.  A disabled handle stays reserved to its
+          identity and is never assigned to another; the same identity
+          MAY reactivate it.  Registrar suspension/de-accreditation does
+          not change the identity linkage.<a href="#section-5.1-1.4" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-5.1-1.5">retired</dt>
+          <dd style="margin-left: 1.5em" id="section-5.1-1.6">Terminal, server-managed.  Applied under the
+          Registry/Governance retire-only dispute rule.  A retired
+          handle MUST NOT be renewed, reactivated, transferred, or
+          assigned to any identity, ever.<a href="#section-5.1-1.6" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-5.1-1.7">pendingDelete</dt>
+          <dd style="margin-left: 1.5em" id="section-5.1-1.8">Server-managed Handle grace-processing state before a
+          transition to disabled.  It never implies deletion of the
+          historical object or reassignment of the canonical
+          identity.<a href="#section-5.1-1.8" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-5.1-1.9">clientRenewProhibited, serverRenewProhibited,
+          clientUpdateProhibited, serverUpdateProhibited,
+          clientDeleteProhibited, serverDeleteProhibited</dt>
+          <dd style="margin-left: 1.5em" id="section-5.1-1.10">Have their ordinary EPP prohibition meanings for the
+          naming-layer Handle object.<a href="#section-5.1-1.10" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<p id="section-5.1-2">There is no pendingTransfer status: Handles do not transfer
+        independently of their linked Agent Identity.<a href="#section-5.1-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="handle-commands">
+<section id="section-6">
+      <h2 id="name-epp-command-mapping-for-han">
+<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-epp-command-mapping-for-han" class="section-name selfRef">EPP Command Mapping for Handle Objects</a>
+      </h2>
+<div id="handle-query">
+<section id="section-6.1">
+        <h3 id="name-epp-query-commands-2">
+<a href="#section-6.1" class="section-number selfRef">6.1. </a><a href="#name-epp-query-commands-2" class="section-name selfRef">EPP Query Commands</a>
+        </h3>
+<div id="handle-check">
+<section id="section-6.1.1">
+          <h4 id="name-epp-check-command-2">
+<a href="#section-6.1.1" class="section-number selfRef">6.1.1. </a><a href="#name-epp-check-command-2" class="section-name selfRef">EPP &lt;check&gt; Command</a>
+          </h4>
+<p id="section-6.1.1-1">
+            The EPP <code>&lt;check&gt;</code> command determines
+            whether a handle can be provisioned, exactly as for
+            domain names.  The command contains one or more
+            <code>&lt;aidHandle:name&gt;</code> elements.  Reserved
+            labels (per the reserved-list requirements of the
+            registry architecture) are reported unavailable with
+            reason "Reserved".<a href="#section-6.1.1-1" class="pilcrow">¶</a></p>
+<p id="section-6.1.1-2">Example &lt;check&gt; command:<a href="#section-6.1.1-2" class="pilcrow">¶</a></p>
+<div class="lang-xml sourcecode" id="section-6.1.1-3">
+<pre>
+C:&lt;?xml version="1.0" encoding="UTF-8" standalone="no"?&gt;
+C:&lt;epp xmlns="urn:ietf:params:xml:ns:epp-1.0"&gt;
+C:  &lt;command&gt;
+C:    &lt;check&gt;
+C:      &lt;aidHandle:check
+C:        xmlns:aidHandle=
+C:          "urn:ietf:params:xml:ns:epp:aidHandle-1.0"&gt;
+C:        &lt;aidHandle:name&gt;urn:aid:global:ferrous&lt;/aidHandle:name&gt;
+C:        &lt;aidHandle:name&gt;urn:aid:global:crusty&lt;/aidHandle:name&gt;
+C:        &lt;aidHandle:name&gt;urn:aid:global:registry&lt;/aidHandle:name&gt;
+C:      &lt;/aidHandle:check&gt;
+C:    &lt;/check&gt;
+C:    &lt;clTRID&gt;ABC-12353&lt;/clTRID&gt;
+C:  &lt;/command&gt;
+C:&lt;/epp&gt;
+</pre><a href="#section-6.1.1-3" class="pilcrow">¶</a>
+</div>
+<p id="section-6.1.1-4">Example &lt;check&gt; response:<a href="#section-6.1.1-4" class="pilcrow">¶</a></p>
+<div class="lang-xml sourcecode" id="section-6.1.1-5">
+<pre>
+S:&lt;?xml version="1.0" encoding="UTF-8" standalone="no"?&gt;
+S:&lt;epp xmlns="urn:ietf:params:xml:ns:epp-1.0"&gt;
+S:  &lt;response&gt;
+S:    &lt;result code="1000"&gt;
+S:      &lt;msg&gt;Command completed successfully&lt;/msg&gt;
+S:    &lt;/result&gt;
+S:    &lt;resData&gt;
+S:      &lt;aidHandle:chkData
+S:        xmlns:aidHandle=
+S:          "urn:ietf:params:xml:ns:epp:aidHandle-1.0"&gt;
+S:        &lt;aidHandle:cd&gt;
+S:          &lt;aidHandle:name
+S:            avail="1"&gt;urn:aid:global:ferrous&lt;/aidHandle:name&gt;
+S:        &lt;/aidHandle:cd&gt;
+S:        &lt;aidHandle:cd&gt;
+S:          &lt;aidHandle:name
+S:            avail="0"&gt;urn:aid:global:crusty&lt;/aidHandle:name&gt;
+S:          &lt;aidHandle:reason&gt;In use&lt;/aidHandle:reason&gt;
+S:        &lt;/aidHandle:cd&gt;
+S:        &lt;aidHandle:cd&gt;
+S:          &lt;aidHandle:name
+S:            avail="0"&gt;urn:aid:global:registry
+S:          &lt;/aidHandle:name&gt;
+S:          &lt;aidHandle:reason&gt;Reserved&lt;/aidHandle:reason&gt;
+S:        &lt;/aidHandle:cd&gt;
+S:      &lt;/aidHandle:chkData&gt;
+S:    &lt;/resData&gt;
+S:    &lt;trID&gt;
+S:      &lt;clTRID&gt;ABC-12353&lt;/clTRID&gt;
+S:      &lt;svTRID&gt;54330-XYZ&lt;/svTRID&gt;
+S:    &lt;/trID&gt;
+S:  &lt;/response&gt;
+S:&lt;/epp&gt;
+</pre><a href="#section-6.1.1-5" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+<div id="handle-info">
+<section id="section-6.1.2">
+          <h4 id="name-epp-info-command-2">
+<a href="#section-6.1.2" class="section-number selfRef">6.1.2. </a><a href="#name-epp-info-command-2" class="section-name selfRef">EPP &lt;info&gt; Command</a>
+          </h4>
+<p id="section-6.1.2-1">
+            EPP <code>&lt;info&gt;</code> retrieves the Handle object,
+            including its immutable canonical-identity linkage,
+            status, event dates, and expiry.  Handle information
+            contains no anchor or proof-key material and is returned
+            according to normal EPP authorization policy.<a href="#section-6.1.2-1" class="pilcrow">¶</a></p>
+<p id="section-6.1.2-2">
+            <code>&lt;aidHandle:clID&gt;</code> is present only when the
+            linked Agent Identity currently has a sponsoring
+            Registrar.  It is absent in the no-current-Registrar
+            state of <a href="#sponsorship" class="auto internal xref">Section 2.4</a>.  Creation and
+            historical event identifiers remain present as defined by
+            the schema and are not rewritten when sponsorship changes.<a href="#section-6.1.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="handle-transfer-query">
+<section id="section-6.1.3">
+          <h4 id="name-epp-transfer-query-command-2">
+<a href="#section-6.1.3" class="section-number selfRef">6.1.3. </a><a href="#name-epp-transfer-query-command-2" class="section-name selfRef">EPP &lt;transfer&gt; Query Command</a>
+          </h4>
+<p id="section-6.1.3-1">
+            Transfer semantics do not apply to Handle objects
+            (<a href="#sponsorship" class="auto internal xref">Section 2.4</a>).  This mapping defines
+            no <code>&lt;transfer&gt;</code> element for Handle
+            objects, and a server MUST respond to any attempt
+            with error 2101.<a href="#section-6.1.3-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="handle-transform">
+<section id="section-6.2">
+        <h3 id="name-epp-transform-commands-2">
+<a href="#section-6.2" class="section-number selfRef">6.2. </a><a href="#name-epp-transform-commands-2" class="section-name selfRef">EPP Transform Commands</a>
+        </h3>
+<div id="handle-create">
+<section id="section-6.2.1">
+          <h4 id="name-epp-create-command-2">
+<a href="#section-6.2.1" class="section-number selfRef">6.2.1. </a><a href="#name-epp-create-command-2" class="section-name selfRef">EPP &lt;create&gt; Command</a>
+          </h4>
+<p id="section-6.2.1-1">
+            EPP <code>&lt;create&gt;</code> provisions a Handle bound to an
+            existing operational Agent Identity.  The submitting client
+            MUST be that identity's current sponsoring Registrar; an
+            unsponsored identity must first complete actor-authorized
+            Registrar transfer.  The server rejects an unavailable or
+            reserved label with result code 2302, an inactive identity
+            or an identity that already has an active Handle with 2304,
+            invalid handle syntax with 2306, and a Handle whose namespace differs
+            from that of the identity with 2306.  An OPTIONAL period carries the
+            initial registration period according to Registry policy.<a href="#section-6.2.1-1" class="pilcrow">¶</a></p>
+<p id="section-6.2.1-2">
+            Creation fixes the Handle's canonical-identity linkage for
+            its lifetime.  No EPP operation can transfer a Handle to
+            another identity; successful identity sponsorship transfer
+            changes only the servicing Registrar as described in
+            <a href="#sponsorship" class="auto internal xref">Section 2.4</a>.<a href="#section-6.2.1-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="handle-delete">
+<section id="section-6.2.2">
+          <h4 id="name-epp-delete-command-2">
+<a href="#section-6.2.2" class="section-number selfRef">6.2.2. </a><a href="#name-epp-delete-command-2" class="section-name selfRef">EPP &lt;delete&gt; Command</a>
+          </h4>
+<p id="section-6.2.2-1">
+            EPP <code>&lt;delete&gt;</code> voluntarily disables a Handle and
+            is accepted only from the linked identity's current sponsoring
+            Registrar.  It does not erase the Handle object or alter the
+            linked Agent Identity.  A disabled Handle stays reserved to the
+            same identity, which MAY reactivate it
+            (<a href="#handle-renew" class="auto internal xref">Section 6.2.3</a>), and MUST NOT be released or
+            reassigned.  A Handle in the terminal <code>retired</code> state can
+            never be reactivated.<a href="#section-6.2.2-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="handle-renew">
+<section id="section-6.2.3">
+          <h4 id="name-epp-renew-command-2">
+<a href="#section-6.2.3" class="section-number selfRef">6.2.3. </a><a href="#name-epp-renew-command-2" class="section-name selfRef">EPP &lt;renew&gt; Command</a>
+          </h4>
+<p id="section-6.2.3-1">
+            EPP <code>&lt;renew&gt;</code> extends the validity of a Handle
+            using the ordinary EPP period and current-expiry guard
+            conventions.  Only the linked identity's current sponsor
+            can renew.  Renewal may also reactivate a disabled Handle of
+            the same identity; the server MUST reject with result code 2304
+            a renewal or reactivation that would leave the identity with
+            more than one active Handle.  An unsponsored Handle cannot be renewed
+            until actor-authorized identity transfer establishes a new
+            sponsor, but the no-sponsor interval by itself MUST NOT
+            reassign its label.<a href="#section-6.2.3-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="handle-transfer">
+<section id="section-6.2.4">
+          <h4 id="name-epp-transfer-command-2">
+<a href="#section-6.2.4" class="section-number selfRef">6.2.4. </a><a href="#name-epp-transfer-command-2" class="section-name selfRef">EPP &lt;transfer&gt; Command</a>
+          </h4>
+<p id="section-6.2.4-1">
+            Not defined; see
+            <a href="#handle-transfer-query" class="auto internal xref">Section 6.1.3</a>.  Sponsorship
+            of a Handle object changes only as a side effect of
+            transfer of its linked Agent Identity object
+            (<a href="#transfer-processing" class="auto internal xref">Section 4.2.5.2</a>).<a href="#section-6.2.4-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="handle-update">
+<section id="section-6.2.5">
+          <h4 id="name-epp-update-command-2">
+<a href="#section-6.2.5" class="section-number selfRef">6.2.5. </a><a href="#name-epp-update-command-2" class="section-name selfRef">EPP &lt;update&gt; Command</a>
+          </h4>
+<p id="section-6.2.5-1">
+            EPP <code>&lt;update&gt;</code> adds or removes client-managed
+            Handle status values.  The label and canonical-identity
+            linkage are immutable, and the Handle carries no
+            authorization-information secret or actor-control key.
+            This command is available only to the current sponsor.  It MUST
+            contain at least one effective status addition or removal; an
+            update containing only <code>&lt;aidHandle:name&gt;</code> MUST be
+            rejected with result code 2306.<a href="#section-6.2.5-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="handle-rgp">
+<section id="section-6.3">
+        <h3 id="name-grace-periods">
+<a href="#section-6.3" class="section-number selfRef">6.3. </a><a href="#name-grace-periods" class="section-name selfRef">Grace Periods</a>
+        </h3>
+<p id="section-6.3-1">
+          Registry policy MAY provide grace intervals around Handle
+          creation, renewal, expiry, and voluntary disablement.  Such
+          intervals affect only the naming-layer Handle and never the linked
+          Agent Identity object.  This mapping represents a delayed
+          disablement with the Handle's <code>pendingDelete</code> status and
+          ultimately transitions the Handle to <code>disabled</code>.  Grace
+          processing itself never purges the historical object, changes its
+          identity linkage, or releases the label.<a href="#section-6.3-1" class="pilcrow">¶</a></p>
+<p id="section-6.3-2">
+          The Registry Grace Period extension <span>[<a href="#RFC3915" class="cite xref">RFC3915</a>]</span> is
+          specific to the EPP domain-name mapping and is not extended to
+          Handle objects by this document.  In particular, implementations
+          MUST NOT emit <code>rgp:</code> extension elements for a Handle merely
+          by substituting "Handle" for "domain" in RFC 3915.  A future
+          object-generic or Handle-specific grace-period extension could be
+          profiled separately.  Registries remain free to reuse existing
+          billing and grace-policy machinery internally.<a href="#section-6.3-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="lifecycle-mapping">
+<section id="section-7">
+      <h2 id="name-lifecycle-mapping">
+<a href="#section-7" class="section-number selfRef">7. </a><a href="#name-lifecycle-mapping" class="section-name selfRef">Lifecycle Mapping</a>
+      </h2>
+<span id="name-registry-lifecycle-events-i"></span><table class="center" id="table-1">
+        <caption>
+<a href="#table-1" class="selfRef">Table 1</a>:
+<a href="#name-registry-lifecycle-events-i" class="selfRef">Registry Lifecycle Events in EPP</a>
+        </caption>
+<thead>
+          <tr>
+            <th class="text-left" rowspan="1" colspan="1">Lifecycle event</th>
+            <th class="text-left" rowspan="1" colspan="1">EPP realization</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Anchor pre-flight</td>
+            <td class="text-left" rowspan="1" colspan="1">Agent Identity <code>&lt;check&gt;</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Initial enrollment</td>
+            <td class="text-left" rowspan="1" colspan="1">Agent Identity <code>&lt;create&gt;</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Binding addition/disable</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>&lt;update&gt;</code> plus Registry challenge and <code>&lt;aid:actorAuth&gt;</code>
+</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Cross-group upgrade</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>&lt;update&gt;</code> with <code>tierTransition</code> joint authorization</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Hardware lock</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <code>&lt;update&gt;</code> <code>&lt;aid:hardwareLock&gt;</code> plus actor authorization</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Registrar transfer</td>
+            <td class="text-left" rowspan="1" colspan="1">Agent Identity <code>&lt;transfer&gt;</code> plus actor authorization</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Registrar suspension/de-accreditation</td>
+            <td class="text-left" rowspan="1" colspan="1">Server removes sponsorship/issuer authority; no successor is assigned.  Later transfer is actor-authorized.</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Voluntary decommissioning</td>
+            <td class="text-left" rowspan="1" colspan="1">Agent Identity <code>&lt;delete&gt;</code> plus actor authorization; historical object retained</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Handle create/renew/update/delete</td>
+            <td class="text-left" rowspan="1" colspan="1">Handle object commands; Handle never transfers independently</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Handle dispute retirement</td>
+            <td class="text-left" rowspan="1" colspan="1">Server-side terminal <code>retired</code> state plus poll notice</td>
+          </tr>
+        </tbody>
+      </table>
+<p id="section-7-2">
+        EPP client authentication authorizes Registrar-managed naming
+        and status operations.  AIRS actor-control transitions are
+        intentionally different: they additionally require the
+        Registry-verifiable proof of <a href="#actor-auth-wire" class="auto internal xref">Section 4.2.1</a>.
+        There is no EPP <code>authInfo</code> password for Agent Identity
+        objects.<a href="#section-7-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="escrow">
+<section id="section-8">
+      <h2 id="name-data-escrow">
+<a href="#section-8" class="section-number selfRef">8. </a><a href="#name-data-escrow" class="section-name selfRef">Data Escrow</a>
+      </h2>
+<p id="section-8-1">
+        Registry data escrow is an operational/governance requirement,
+        not an EPP command.  <span>[<a href="#RFC8909" class="cite xref">RFC8909</a>]</span> defines an
+        object-agnostic Registry Data Escrow (RDE) container and
+        explicitly requires an independent specification for each
+        object type to be escrowed.  The EPP
+        <code>&lt;aid:infData&gt;</code> and
+        <code>&lt;aidHandle:infData&gt;</code> structures defined here are
+        therefore NOT, by themselves, an interoperable RFC 8909 escrow
+        object mapping.<a href="#section-8-1" class="pilcrow">¶</a></p>
+<p id="section-8-2">
+        This document does not define that RDE object-specific schema
+        or its confidentiality/signaling profile.  An AIRS deployment
+        using RFC 8909 MUST define those pieces separately and include
+        enough canonical identity, sponsorship, Handle, permanent
+        anchor/proof-key history, lifecycle state, and the
+        acknowledged-command records needed to reconcile a restored
+        snapshot with the Registrars' records, to reconstruct
+        Registry service, subject to the escrow and privacy policy of
+        <span>[<a href="#I-D.drake-agent-identity-governance" class="cite xref">I-D.drake-agent-identity-governance</a>]</span>.  Private
+        authentication credentials MUST NOT be escrowed, consistent
+        with RFC 8909.<a href="#section-8-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="i18n">
+<section id="section-9">
+      <h2 id="name-internationalization-consid">
+<a href="#section-9" class="section-number selfRef">9. </a><a href="#name-internationalization-consid" class="section-name selfRef">Internationalization Considerations</a>
+      </h2>
+<p id="section-9-1">
+        Handle labels are restricted by the registry architecture
+        to lowercase ASCII letters, digits, and hyphens (LDH)
+        with a leading letter.  This mapping performs no
+        internationalized label processing: there are no A-labels
+        or U-labels, no IDNA mapping, and no normalization beyond
+        the schema-enforced syntax; servers MUST reject
+        non-conforming labels with error 2306.  Presentation of
+        handles to humans, including any localized display
+        conventions, is a relying-party concern addressed in the
+        registry architecture.  Registry Operators SHOULD apply
+        confusable-label policies within the LDH repertoire
+        (e.g., digit/letter lookalikes) through their reserved
+        lists; a future extension could define
+        internationalized handle labels, and would need to
+        address the full set of IDNA and confusability issues
+        that domain registries have encountered.<a href="#section-9-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="iana-considerations">
+<section id="section-10">
+      <h2 id="name-iana-considerations">
+<a href="#section-10" class="section-number selfRef">10. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
+      </h2>
+<div id="iana-ns">
+<section id="section-10.1">
+        <h3 id="name-xml-namespaces">
+<a href="#section-10.1" class="section-number selfRef">10.1. </a><a href="#name-xml-namespaces" class="section-name selfRef">XML Namespaces</a>
+        </h3>
+<p id="section-10.1-1">
+          This document uses URNs to describe XML namespaces and
+          XML schemas conforming to a registry mechanism described
+          in <span>[<a href="#RFC3688" class="cite xref">RFC3688</a>]</span>.  Two URN assignments are
+          requested.<a href="#section-10.1-1" class="pilcrow">¶</a></p>
+<p id="section-10.1-2">Registration request for the Agent Identity namespace:<a href="#section-10.1-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-10.1-3.1">URI: urn:ietf:params:xml:ns:epp:aid-1.0<a href="#section-10.1-3.1" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-10.1-3.2">Registrant Contact: IESG<a href="#section-10.1-3.2" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-10.1-3.3">XML: None.  Namespace URIs do not represent an XML
+          specification.<a href="#section-10.1-3.3" class="pilcrow">¶</a>
+</li>
+        </ul>
+<p id="section-10.1-4">Registration request for the Handle namespace:<a href="#section-10.1-4" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-10.1-5.1">URI: urn:ietf:params:xml:ns:epp:aidHandle-1.0<a href="#section-10.1-5.1" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-10.1-5.2">Registrant Contact: IESG<a href="#section-10.1-5.2" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-10.1-5.3">XML: None.  Namespace URIs do not represent an XML
+          specification.<a href="#section-10.1-5.3" class="pilcrow">¶</a>
+</li>
+        </ul>
+</section>
+</div>
+<div id="iana-schema">
+<section id="section-10.2">
+        <h3 id="name-xml-schemas">
+<a href="#section-10.2" class="section-number selfRef">10.2. </a><a href="#name-xml-schemas" class="section-name selfRef">XML Schemas</a>
+        </h3>
+<p id="section-10.2-1">
+          Two schema assignments are requested.<a href="#section-10.2-1" class="pilcrow">¶</a></p>
+<p id="section-10.2-2">Registration request for the Agent Identity schema:<a href="#section-10.2-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-10.2-3.1">URI: urn:ietf:params:xml:schema:epp:aid-1.0<a href="#section-10.2-3.1" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-10.2-3.2">Registrant Contact: IESG<a href="#section-10.2-3.2" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-10.2-3.3">XML: See <a href="#aid-schema" class="auto internal xref">Section 13.1</a> of this
+          document.<a href="#section-10.2-3.3" class="pilcrow">¶</a>
+</li>
+        </ul>
+<p id="section-10.2-4">Registration request for the Handle schema:<a href="#section-10.2-4" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-10.2-5.1">URI: urn:ietf:params:xml:schema:epp:aidHandle-1.0<a href="#section-10.2-5.1" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-10.2-5.2">Registrant Contact: IESG<a href="#section-10.2-5.2" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-10.2-5.3">XML: See <a href="#handle-schema" class="auto internal xref">Section 13.2</a> of this
+          document.<a href="#section-10.2-5.3" class="pilcrow">¶</a>
+</li>
+        </ul>
+</section>
+</div>
+<div id="iana-epp-ext">
+<section id="section-10.3">
+        <h3 id="name-epp-extension-registry">
+<a href="#section-10.3" class="section-number selfRef">10.3. </a><a href="#name-epp-extension-registry" class="section-name selfRef">EPP Extension Registry</a>
+        </h3>
+<p id="section-10.3-1">
+          The EPP mappings described in this document should be
+          registered by IANA in the "Extensions for the
+          Extensible Provisioning Protocol (EPP)" registry
+          described in <span>[<a href="#RFC7451" class="cite xref">RFC7451</a>]</span>.  Two
+          registrations are requested; both use the registration
+          policy "Specification Required".<a href="#section-10.3-1" class="pilcrow">¶</a></p>
+<p id="section-10.3-2">Registration for the Agent Identity object mapping:<a href="#section-10.3-2" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-10.3-3">
+          <dt id="section-10.3-3.1">Name of Extension</dt>
+          <dd style="margin-left: 1.5em" id="section-10.3-3.2">EPP Mapping for Agent Identity Objects<a href="#section-10.3-3.2" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-10.3-3.3">Document Status</dt>
+          <dd style="margin-left: 1.5em" id="section-10.3-3.4">Experimental<a href="#section-10.3-3.4" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-10.3-3.5">Reference</dt>
+          <dd style="margin-left: 1.5em" id="section-10.3-3.6">This document<a href="#section-10.3-3.6" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-10.3-3.7">Registrant Name and Email Address</dt>
+          <dd style="margin-left: 1.5em" id="section-10.3-3.8">IESG, iesg@ietf.org<a href="#section-10.3-3.8" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-10.3-3.9">TLDs</dt>
+          <dd style="margin-left: 1.5em" id="section-10.3-3.10">Any<a href="#section-10.3-3.10" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-10.3-3.11">IPR Disclosure</dt>
+          <dd style="margin-left: 1.5em" id="section-10.3-3.12">None<a href="#section-10.3-3.12" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-10.3-3.13">Status</dt>
+          <dd style="margin-left: 1.5em" id="section-10.3-3.14">Active<a href="#section-10.3-3.14" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-10.3-3.15">Notes</dt>
+          <dd style="margin-left: 1.5em" id="section-10.3-3.16">None<a href="#section-10.3-3.16" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<p id="section-10.3-4">Registration for the Handle object mapping:<a href="#section-10.3-4" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-10.3-5">
+          <dt id="section-10.3-5.1">Name of Extension</dt>
+          <dd style="margin-left: 1.5em" id="section-10.3-5.2">EPP Mapping for Agent Identity Handle Objects<a href="#section-10.3-5.2" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-10.3-5.3">Document Status</dt>
+          <dd style="margin-left: 1.5em" id="section-10.3-5.4">Experimental<a href="#section-10.3-5.4" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-10.3-5.5">Reference</dt>
+          <dd style="margin-left: 1.5em" id="section-10.3-5.6">This document<a href="#section-10.3-5.6" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-10.3-5.7">Registrant Name and Email Address</dt>
+          <dd style="margin-left: 1.5em" id="section-10.3-5.8">IESG, iesg@ietf.org<a href="#section-10.3-5.8" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-10.3-5.9">TLDs</dt>
+          <dd style="margin-left: 1.5em" id="section-10.3-5.10">Any<a href="#section-10.3-5.10" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-10.3-5.11">IPR Disclosure</dt>
+          <dd style="margin-left: 1.5em" id="section-10.3-5.12">None<a href="#section-10.3-5.12" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-10.3-5.13">Status</dt>
+          <dd style="margin-left: 1.5em" id="section-10.3-5.14">Active<a href="#section-10.3-5.14" class="pilcrow">¶</a>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-10.3-5.15">Notes</dt>
+          <dd style="margin-left: 1.5em" id="section-10.3-5.16">None<a href="#section-10.3-5.16" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<p id="section-10.3-6">
+          The "aid" URN namespace and its production namespace
+          semantics are specified by
+          <span>[<a href="#I-D.drake-agent-identity-registry" class="cite xref">I-D.drake-agent-identity-registry</a>]</span> and are
+          not re-registered here.<a href="#section-10.3-6" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="security-considerations">
+<section id="section-11">
+      <h2 id="name-security-considerations">
+<a href="#section-11" class="section-number selfRef">11. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
+      </h2>
+<p id="section-11-1">
+        The security considerations of <span>[<a href="#RFC5730" class="cite xref">RFC5730</a>]</span>,
+        <span>[<a href="#RFC5731" class="cite xref">RFC5731</a>]</span>, and the Registry architecture apply.
+        This section covers only risks introduced by this provisioning
+        mapping.  The scope boundaries stated in the Security
+        Considerations of <span>[<a href="#I-D.drake-agent-identity-registry" class="cite xref">I-D.drake-agent-identity-registry</a>]</span>
+        apply here as well: this mapping does not treat changed control of
+        a credential, or misbehavior by a party that a Relying Party chose
+        to trust, as a protocol failure.<a href="#section-11-1" class="pilcrow">¶</a></p>
+<p id="section-11-2">
+        Registrar authentication to EPP and actor authorization are
+        separate security boundaries.  A Registrar is trusted to
+        perform the tier-appropriate enrollment verification before it
+        provisions an anchor and proof key, but a Registrar MUST NOT be
+        able to manufacture consent for later control-state changes.
+        The fresh Registry challenge and
+        <code>&lt;aid:actorAuth&gt;</code> rules therefore protect binding
+        addition/disablement, hardware lock,
+        Registrar transfer, and decommissioning.  Servers MUST compare
+        every signed target with the actual EPP transform, enforce
+        challenge single-use and expiry, and verify current-role proofs
+        only with authoritative active proof keys.  Candidate keys are
+        accepted only for the new-binding control proofs explicitly
+        required by <a href="#actor-auth-wire" class="auto internal xref">Section 4.2.1</a>.<a href="#section-11-2" class="pilcrow">¶</a></p>
+<p id="section-11-3">
+        Anchor uniqueness is correctness-critical.  Production
+        transforms MUST serialize through the authoritative
+        <code>global</code> binding index; relaxing this for availability
+        can violate the scarce-anchor invariant.  Check and collision
+        responses reveal only available/unavailable, but still form a
+        membership oracle for parties that already know an anchor
+        fingerprint.  Registries SHOULD rate-limit such queries and
+        MUST NOT disclose the holding identity or Registrar.<a href="#section-11-3" class="pilcrow">¶</a></p>
+<p id="section-11-4">
+        Permanent anchor history makes mistaken enrollment costly:
+        disabling a binding does not erase or free its reserved anchor
+        identifier.  Registrars SHOULD therefore verify enrollment
+        evidence and submitted anchor/proof-key relationships before
+        irreversible create/add operations.  Likewise, hardware lock
+        and decommissioning are irreversible and require explicit actor
+        authorization.<a href="#section-11-4" class="pilcrow">¶</a></p>
+<p id="section-11-5">
+        A pending Registrar transfer is authorized by a particular
+        active binding.  The Registry MUST recheck
+        that authorization source immediately before deferred
+        completion.  Registrar suspension/de-accreditation never
+        creates an administrative successor or identity-recovery path.
+        If no active proof key remains, AIRS preserves the historical
+        identity but this mapping cannot restore control.<a href="#section-11-5" class="pilcrow">¶</a></p>
+<p id="section-11-6">
+        A sponsor hold lets the sponsoring Registrar delay an operation the
+        actor has authorized, but never perform one.  It exists only while
+        the actor keeps it on, and it lapses with the sponsorship, so a
+        failed or hostile Registrar cannot keep an identity frozen.<a href="#section-11-6" class="pilcrow">¶</a></p>
+<p id="section-11-7">
+        A lifecycle approver can block an operation the actor has
+        authorized but never perform one.  The server MUST apply the
+        designation to every command that changes binding state or the
+        designation, which are <code>&lt;update&gt;</code> and
+        <code>&lt;delete&gt;</code>, MUST verify an approver proof only with
+        the authoritative active proof key of the approving binding,
+        and MUST answer every approval failure with result code 2202,
+        so that a failed approval does not show which identity holds
+        which anchor.  Registrar transfer is not gated, so an identity
+        can always leave a failed Registrar.<a href="#section-11-7" class="pilcrow">¶</a></p>
+<p id="section-11-8">
+        Handle retirement is terminal.  A compromised Registrar cannot
+        use the dispute mechanism to transfer a Handle to a favored
+        identity; the corresponding denial risk of erroneous retirement
+        is a governance-policy matter outside this wire protocol.<a href="#section-11-8" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="privacy-considerations">
+<section id="section-12">
+      <h2 id="name-privacy-considerations">
+<a href="#section-12" class="section-number selfRef">12. </a><a href="#name-privacy-considerations" class="section-name selfRef">Privacy Considerations</a>
+      </h2>
+<p id="section-12-1">
+        This mapping intentionally excludes mutable operator/contact
+        attributes from the canonical Agent Identity object.  The main
+        provisioning-sensitive data are anchor fingerprints,
+        operational public keys, manufacturer/issuer metadata, and the
+        commercial relationship represented by sponsorship.<a href="#section-12-1" class="pilcrow">¶</a></p>
+<p id="section-12-2">
+        An EPP server MUST NOT expose a mapping from anchor fingerprint
+        to holding identity or sponsoring Registrar through
+        <code>&lt;check&gt;</code> or collision errors.  To a client that is
+        not the current sponsor, Agent Identity
+        <code>&lt;info&gt;</code> MUST omit binding details including anchor
+        fingerprints and proof keys.  The valid no-sponsor state does
+        not relax this rule: an accredited Registrar may obtain a fresh
+        operation challenge where permitted, but that does not grant
+        access to another actor's private binding inventory.<a href="#section-12-2" class="pilcrow">¶</a></p>
+<p id="section-12-3">
+        An approver reference names another identity, so the sponsoring
+        Registrar and the Registry learn a relationship between two
+        identities.  No other client receives it, and public resolution
+        reports only whether an approver is required.  An approver proof
+        carries the anchor fingerprint of the approving binding, which
+        the Registrar relaying it can read; an approver that wants to
+        limit this approves with a binding dedicated to that use.<a href="#section-12-3" class="pilcrow">¶</a></p>
+<p id="section-12-4">
+        The EPP event trail necessarily reveals Registrar relationships
+        to the Registry Operator.  Cross-Registrar disclosure of
+        current/historical sponsorship SHOULD be limited to what EPP
+        operation and audit requirements need.  Public resolution and
+        application-layer privacy are specified by their respective
+        companion documents rather than duplicated here.<a href="#section-12-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="formal-syntax">
+<section id="section-13">
+      <h2 id="name-formal-syntax">
+<a href="#section-13" class="section-number selfRef">13. </a><a href="#name-formal-syntax" class="section-name selfRef">Formal Syntax</a>
+      </h2>
+<p id="section-13-1">
+        The following XML Schemas normatively define the Agent Identity and
+        Handle object mappings specified by this document.<a href="#section-13-1" class="pilcrow">¶</a></p>
+<div id="aid-schema">
+<section id="section-13.1">
+        <h3 id="name-agent-identity-schema">
+<a href="#section-13.1" class="section-number selfRef">13.1. </a><a href="#name-agent-identity-schema" class="section-name selfRef">Agent Identity Schema</a>
+        </h3>
+<div class="breakable lang-xml sourcecode" id="section-13.1-1">
+<pre>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;schema targetNamespace="urn:ietf:params:xml:ns:epp:aid-1.0"
+        xmlns:aid="urn:ietf:params:xml:ns:epp:aid-1.0"
+        xmlns:eppcom="urn:ietf:params:xml:ns:eppcom-1.0"
+        xmlns="http://www.w3.org/2001/XMLSchema"
+        elementFormDefault="qualified"&gt;
+
+  &lt;import namespace="urn:ietf:params:xml:ns:eppcom-1.0"/&gt;
+
+  &lt;annotation&gt;&lt;documentation&gt;
+    EPP Agent Identity object mapping version 1.0.
+  &lt;/documentation&gt;&lt;/annotation&gt;
+
+  &lt;!-- EPP command children. --&gt;
+  &lt;element name="check" type="aid:checkType"/&gt;
+  &lt;element name="create" type="aid:createType"/&gt;
+  &lt;element name="delete" type="aid:deleteType"/&gt;
+  &lt;element name="info" type="aid:infoType"/&gt;
+  &lt;element name="transfer" type="aid:transferType"/&gt;
+  &lt;element name="update" type="aid:updateType"/&gt;
+
+  &lt;!-- EPP response children. --&gt;
+  &lt;element name="chkData" type="aid:chkDataType"/&gt;
+  &lt;element name="creData" type="aid:creDataType"/&gt;
+  &lt;element name="infData" type="aid:infDataType"/&gt;
+  &lt;element name="trnData" type="aid:trnDataType"/&gt;
+
+  &lt;simpleType name="namespaceType"&gt;
+    &lt;restriction base="token"&gt;
+      &lt;enumeration value="global"/&gt;
+      &lt;enumeration value="test"/&gt;
+    &lt;/restriction&gt;
+  &lt;/simpleType&gt;
+
+  &lt;simpleType name="idType"&gt;
+    &lt;restriction base="token"&gt;
+      &lt;pattern
+     value="urn:aid:(global|test):id(-[bcdfghjkmnpqrstvwxz]{5}){4}"/&gt;
+      &lt;maxLength value="255"/&gt;
+    &lt;/restriction&gt;
+  &lt;/simpleType&gt;
+
+  &lt;simpleType name="handleType"&gt;
+    &lt;restriction base="token"&gt;
+      &lt;pattern
+      value="urn:aid:(global|test):[a-z]([a-z0-9-]{0,61}[a-z0-9])?"/&gt;
+      &lt;maxLength value="78"/&gt;
+    &lt;/restriction&gt;
+  &lt;/simpleType&gt;
+
+  &lt;simpleType name="anchorFpType"&gt;
+    &lt;restriction base="token"&gt;
+      &lt;pattern value="[0-9a-f]{64}"/&gt;
+    &lt;/restriction&gt;
+  &lt;/simpleType&gt;
+
+  &lt;simpleType name="hwType"&gt;
+    &lt;restriction base="token"&gt;
+      &lt;enumeration value="TPM"/&gt;
+      &lt;enumeration value="PIV"/&gt;
+      &lt;enumeration value="ENC"/&gt;
+      &lt;enumeration value="VRT"/&gt;
+      &lt;enumeration value="SFT"/&gt;
+    &lt;/restriction&gt;
+  &lt;/simpleType&gt;
+
+  &lt;simpleType name="trustTierType"&gt;
+    &lt;restriction base="token"&gt;
+      &lt;enumeration value="sovereign"/&gt;
+      &lt;enumeration value="portable"/&gt;
+      &lt;enumeration value="enclave"/&gt;
+      &lt;enumeration value="virtual"/&gt;
+      &lt;enumeration value="declared"/&gt;
+    &lt;/restriction&gt;
+  &lt;/simpleType&gt;
+
+  &lt;simpleType name="bindingStatusType"&gt;
+    &lt;restriction base="token"&gt;
+      &lt;enumeration value="active"/&gt;
+      &lt;enumeration value="disabled"/&gt;
+    &lt;/restriction&gt;
+  &lt;/simpleType&gt;
+
+  &lt;simpleType name="operationType"&gt;
+    &lt;restriction base="token"&gt;
+      &lt;enumeration value="bindingUpdate"/&gt;
+      &lt;enumeration value="tierTransition"/&gt;
+      &lt;enumeration value="hardwareLock"/&gt;
+      &lt;enumeration value="registrarTransfer"/&gt;
+      &lt;enumeration value="transferCancel"/&gt;
+      &lt;enumeration value="sponsorHold"/&gt;
+      &lt;enumeration value="approverChange"/&gt;
+      &lt;enumeration value="decommission"/&gt;
+    &lt;/restriction&gt;
+  &lt;/simpleType&gt;
+
+  &lt;simpleType name="nonceType"&gt;
+    &lt;restriction base="token"&gt;
+      &lt;pattern value="[A-Za-z0-9_-]+"/&gt;
+      &lt;minLength value="22"/&gt;
+    &lt;/restriction&gt;
+  &lt;/simpleType&gt;
+
+  &lt;simpleType name="jwsType"&gt;
+    &lt;restriction base="token"&gt;
+      &lt;minLength value="16"/&gt;
+      &lt;maxLength value="16384"/&gt;
+    &lt;/restriction&gt;
+  &lt;/simpleType&gt;
+
+  &lt;simpleType name="proofKeyType"&gt;
+    &lt;restriction base="base64Binary"&gt;
+      &lt;maxLength value="16384"/&gt;
+    &lt;/restriction&gt;
+  &lt;/simpleType&gt;
+
+  &lt;simpleType name="mfrType"&gt;
+    &lt;restriction base="token"&gt;
+      &lt;pattern value="[a-z0-9-]+"/&gt;
+      &lt;minLength value="1"/&gt;
+      &lt;maxLength value="64"/&gt;
+    &lt;/restriction&gt;
+  &lt;/simpleType&gt;
+
+  &lt;complexType name="bindingInputType"&gt;
+    &lt;sequence&gt;
+      &lt;element name="anchorFp" type="aid:anchorFpType"/&gt;
+      &lt;element name="proofKey" type="aid:proofKeyType"/&gt;
+      &lt;element name="hwType" type="aid:hwType"/&gt;
+      &lt;element name="mfr" type="aid:mfrType" minOccurs="0"/&gt;
+    &lt;/sequence&gt;
+  &lt;/complexType&gt;
+
+  &lt;complexType name="bindingInfoType"&gt;
+    &lt;sequence&gt;
+      &lt;element name="anchorFp" type="aid:anchorFpType"/&gt;
+      &lt;element name="proofKey" type="aid:proofKeyType"/&gt;
+      &lt;element name="hwType" type="aid:hwType"/&gt;
+      &lt;element name="mfr" type="aid:mfrType" minOccurs="0"/&gt;
+      &lt;element name="status" type="aid:bindingStatusType"/&gt;
+      &lt;element name="assuranceQualified" type="boolean"/&gt;
+      &lt;element name="boundAt" type="dateTime"/&gt;
+    &lt;/sequence&gt;
+  &lt;/complexType&gt;
+
+  &lt;complexType name="challengeRequestType"&gt;
+    &lt;attribute name="op" type="aid:operationType" use="required"/&gt;
+  &lt;/complexType&gt;
+
+  &lt;simpleType name="challengeExpiresType"&gt;
+    &lt;restriction base="dateTime"&gt;
+      &lt;pattern value="[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z"/&gt;
+    &lt;/restriction&gt;
+  &lt;/simpleType&gt;
+
+  &lt;complexType name="authChallengeType"&gt;
+    &lt;sequence&gt;
+      &lt;element name="challengeId" type="token"/&gt;
+      &lt;element name="nonce" type="aid:nonceType"/&gt;
+      &lt;element name="op" type="aid:operationType"/&gt;
+      &lt;element name="expires" type="aid:challengeExpiresType"/&gt;
+    &lt;/sequence&gt;
+  &lt;/complexType&gt;
+
+  &lt;!-- Compact JWS whose payload is defined in Actor Authorization.
+  --&gt;
+  &lt;complexType name="actorAuthType"&gt;
+    &lt;simpleContent&gt;&lt;extension base="aid:jwsType"/&gt;&lt;/simpleContent&gt;
+  &lt;/complexType&gt;
+
+  &lt;complexType name="checkType"&gt;
+    &lt;sequence&gt;
+      &lt;element name="ns" type="aid:namespaceType" minOccurs="0"/&gt;
+      &lt;element name="anchorFp" type="aid:anchorFpType"
+               maxOccurs="unbounded"/&gt;
+    &lt;/sequence&gt;
+  &lt;/complexType&gt;
+
+  &lt;complexType name="infoType"&gt;
+    &lt;sequence&gt;
+      &lt;element name="id" type="aid:idType"/&gt;
+      &lt;element name="challenge" type="aid:challengeRequestType"
+               minOccurs="0"/&gt;
+    &lt;/sequence&gt;
+  &lt;/complexType&gt;
+
+  &lt;complexType name="createType"&gt;
+    &lt;sequence&gt;
+      &lt;element name="ns" type="aid:namespaceType"/&gt;
+      &lt;element name="binding" type="aid:bindingInputType"
+               maxOccurs="unbounded"/&gt;
+    &lt;/sequence&gt;
+  &lt;/complexType&gt;
+
+  &lt;complexType name="deleteType"&gt;
+    &lt;sequence&gt;
+      &lt;element name="id" type="aid:idType"/&gt;
+      &lt;element name="actorAuth" type="aid:actorAuthType"
+               maxOccurs="unbounded"/&gt;
+    &lt;/sequence&gt;
+  &lt;/complexType&gt;
+
+  &lt;!-- actorAuth is optional in the XSD because
+       query/approve/reject/cancel use the same object element; prose
+       requires it for request. --&gt;
+  &lt;complexType name="transferType"&gt;
+    &lt;sequence&gt;
+      &lt;element name="id" type="aid:idType"/&gt;
+      &lt;element name="actorAuth" type="aid:actorAuthType"
+               minOccurs="0" maxOccurs="unbounded"/&gt;
+    &lt;/sequence&gt;
+  &lt;/complexType&gt;
+
+  &lt;complexType name="updateType"&gt;
+    &lt;sequence&gt;
+      &lt;element name="id" type="aid:idType"/&gt;
+      &lt;element name="add" type="aid:addType" minOccurs="0"/&gt;
+      &lt;element name="rem" type="aid:remType" minOccurs="0"/&gt;
+      &lt;element name="chg" type="aid:chgType" minOccurs="0"/&gt;
+      &lt;element name="actorAuth" type="aid:actorAuthType"
+               minOccurs="0" maxOccurs="unbounded"/&gt;
+    &lt;/sequence&gt;
+  &lt;/complexType&gt;
+
+  &lt;complexType name="addType"&gt;
+    &lt;sequence&gt;
+      &lt;element name="binding" type="aid:bindingInputType"
+               maxOccurs="unbounded"/&gt;
+    &lt;/sequence&gt;
+  &lt;/complexType&gt;
+
+  &lt;complexType name="remType"&gt;
+    &lt;sequence&gt;
+      &lt;element name="anchorFp" type="aid:anchorFpType"
+               maxOccurs="unbounded"/&gt;
+    &lt;/sequence&gt;
+  &lt;/complexType&gt;
+
+  &lt;complexType name="chgType"&gt;
+    &lt;choice&gt;
+      &lt;element name="hardwareLock" type="boolean"/&gt;
+      &lt;element name="sponsorHold" type="boolean"/&gt;
+      &lt;element name="holdRelease" type="aid:heldOperationType"/&gt;
+      &lt;element name="approvers" type="aid:approversType"/&gt;
+    &lt;/choice&gt;
+  &lt;/complexType&gt;
+
+  &lt;complexType name="approversType"&gt;
+    &lt;sequence&gt;
+      &lt;element name="approver" type="aid:approverRefType"
+               minOccurs="0" maxOccurs="4"/&gt;
+    &lt;/sequence&gt;
+  &lt;/complexType&gt;
+
+  &lt;complexType name="approverRefType"&gt;
+    &lt;sequence&gt;
+      &lt;element name="id" type="aid:idType"/&gt;
+      &lt;element name="anchorFp" type="aid:anchorFpType"
+               minOccurs="0"/&gt;
+    &lt;/sequence&gt;
+  &lt;/complexType&gt;
+
+  &lt;simpleType name="heldOperationType"&gt;
+    &lt;restriction base="token"&gt;
+      &lt;enumeration value="bindingUpdate"/&gt;
+      &lt;enumeration value="tierTransition"/&gt;
+      &lt;enumeration value="registrarTransfer"/&gt;
+      &lt;enumeration value="decommission"/&gt;
+      &lt;enumeration value="sponsorHold"/&gt;
+    &lt;/restriction&gt;
+  &lt;/simpleType&gt;
+
+  &lt;complexType name="chkDataType"&gt;
+    &lt;sequence&gt;
+      &lt;element name="cd" type="aid:checkDataType"
+               maxOccurs="unbounded"/&gt;
+    &lt;/sequence&gt;
+  &lt;/complexType&gt;
+
+  &lt;complexType name="checkDataType"&gt;
+    &lt;sequence&gt;
+      &lt;element name="anchorFp" type="aid:checkedFpType"/&gt;
+      &lt;element name="reason" type="eppcom:reasonType" minOccurs="0"/&gt;
+    &lt;/sequence&gt;
+  &lt;/complexType&gt;
+
+  &lt;complexType name="checkedFpType"&gt;
+    &lt;simpleContent&gt;
+      &lt;extension base="aid:anchorFpType"&gt;
+        &lt;attribute name="avail" type="boolean" use="required"/&gt;
+      &lt;/extension&gt;
+    &lt;/simpleContent&gt;
+  &lt;/complexType&gt;
+
+  &lt;complexType name="creDataType"&gt;
+    &lt;sequence&gt;
+      &lt;element name="id" type="aid:idType"/&gt;
+      &lt;element name="roid" type="eppcom:roidType"/&gt;
+      &lt;element name="crDate" type="dateTime"/&gt;
+    &lt;/sequence&gt;
+  &lt;/complexType&gt;
+
+  &lt;complexType name="infDataType"&gt;
+    &lt;sequence&gt;
+      &lt;element name="id" type="aid:idType"/&gt;
+      &lt;element name="roid" type="eppcom:roidType"/&gt;
+      &lt;element name="status" type="aid:statusType"
+               maxOccurs="unbounded"/&gt;
+      &lt;element name="maxTrust" type="aid:trustTierType"
+               minOccurs="0"/&gt;
+      &lt;element name="binding" type="aid:bindingInfoType"
+               minOccurs="0" maxOccurs="unbounded"/&gt;
+      &lt;element name="approver" type="aid:approverRefType"
+               minOccurs="0" maxOccurs="4"/&gt;
+      &lt;element name="handle" type="aid:handleType" minOccurs="0"/&gt;
+      &lt;element name="clID" type="eppcom:clIDType" minOccurs="0"/&gt;
+      &lt;element name="crID" type="eppcom:clIDType"/&gt;
+      &lt;element name="crDate" type="dateTime"/&gt;
+      &lt;element name="upID" type="eppcom:clIDType" minOccurs="0"/&gt;
+      &lt;element name="upDate" type="dateTime" minOccurs="0"/&gt;
+      &lt;element name="trDate" type="dateTime" minOccurs="0"/&gt;
+      &lt;element name="authChallenge" type="aid:authChallengeType"
+               minOccurs="0"/&gt;
+    &lt;/sequence&gt;
+  &lt;/complexType&gt;
+
+  &lt;complexType name="statusType"&gt;
+    &lt;simpleContent&gt;
+      &lt;extension base="normalizedString"&gt;
+        &lt;attribute name="s" type="aid:statusValueType"
+                   use="required"/&gt;
+        &lt;attribute name="lang" type="language" default="en"/&gt;
+      &lt;/extension&gt;
+    &lt;/simpleContent&gt;
+  &lt;/complexType&gt;
+
+  &lt;simpleType name="statusValueType"&gt;
+    &lt;restriction base="token"&gt;
+      &lt;enumeration value="ok"/&gt;
+      &lt;enumeration value="inactive"/&gt;
+      &lt;enumeration value="hardwareLocked"/&gt;
+      &lt;enumeration value="sponsorHold"/&gt;
+      &lt;enumeration value="approverRequired"/&gt;
+      &lt;enumeration value="pendingTransfer"/&gt;
+      &lt;enumeration value="serverUpdateProhibited"/&gt;
+      &lt;enumeration value="serverDeleteProhibited"/&gt;
+    &lt;/restriction&gt;
+  &lt;/simpleType&gt;
+
+  &lt;complexType name="trnDataType"&gt;
+    &lt;sequence&gt;
+      &lt;element name="id" type="aid:idType"/&gt;
+      &lt;element name="trStatus" type="eppcom:trStatusType"/&gt;
+      &lt;element name="reID" type="eppcom:clIDType"/&gt;
+      &lt;element name="reDate" type="dateTime"/&gt;
+      &lt;element name="acID" type="eppcom:clIDType" minOccurs="0"/&gt;
+      &lt;element name="acDate" type="dateTime" minOccurs="0"/&gt;
+    &lt;/sequence&gt;
+  &lt;/complexType&gt;
+&lt;/schema&gt;</pre><a href="#section-13.1-1" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+<div id="handle-schema">
+<section id="section-13.2">
+        <h3 id="name-handle-schema">
+<a href="#section-13.2" class="section-number selfRef">13.2. </a><a href="#name-handle-schema" class="section-name selfRef">Handle Schema</a>
+        </h3>
+<div class="breakable lang-xml sourcecode" id="section-13.2-1">
+<pre>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;schema targetNamespace="urn:ietf:params:xml:ns:epp:aidHandle-1.0"
+        xmlns:aidHandle="urn:ietf:params:xml:ns:epp:aidHandle-1.0"
+        xmlns:eppcom="urn:ietf:params:xml:ns:eppcom-1.0"
+        xmlns="http://www.w3.org/2001/XMLSchema"
+        elementFormDefault="qualified"&gt;
+
+  &lt;import namespace="urn:ietf:params:xml:ns:eppcom-1.0"/&gt;
+  &lt;annotation&gt;&lt;documentation&gt;
+    EPP Agent Identity Handle object mapping version 1.0.
+  &lt;/documentation&gt;&lt;/annotation&gt;
+
+  &lt;element name="check" type="aidHandle:mNameType"/&gt;
+  &lt;element name="create" type="aidHandle:createType"/&gt;
+  &lt;element name="delete" type="aidHandle:sNameType"/&gt;
+  &lt;element name="info" type="aidHandle:sNameType"/&gt;
+  &lt;element name="renew" type="aidHandle:renewType"/&gt;
+  &lt;element name="update" type="aidHandle:updateType"/&gt;
+
+  &lt;element name="chkData" type="aidHandle:chkDataType"/&gt;
+  &lt;element name="creData" type="aidHandle:creDataType"/&gt;
+  &lt;element name="infData" type="aidHandle:infDataType"/&gt;
+  &lt;element name="renData" type="aidHandle:renDataType"/&gt;
+
+  &lt;simpleType name="urnType"&gt;
+    &lt;restriction base="token"&gt;
+      &lt;pattern
+      value="urn:aid:(global|test):[a-z]([a-z0-9-]{0,61}[a-z0-9])?"/&gt;
+      &lt;maxLength value="78"/&gt;
+    &lt;/restriction&gt;
+  &lt;/simpleType&gt;
+
+  &lt;simpleType name="idUrnType"&gt;
+    &lt;restriction base="token"&gt;
+      &lt;pattern
+     value="urn:aid:(global|test):id(-[bcdfghjkmnpqrstvwxz]{5}){4}"/&gt;
+      &lt;maxLength value="255"/&gt;
+    &lt;/restriction&gt;
+  &lt;/simpleType&gt;
+
+  &lt;complexType name="mNameType"&gt;&lt;sequence&gt;
+    &lt;element name="name" type="aidHandle:urnType"
+             maxOccurs="unbounded"/&gt;
+  &lt;/sequence&gt;&lt;/complexType&gt;
+
+  &lt;complexType name="sNameType"&gt;&lt;sequence&gt;
+    &lt;element name="name" type="aidHandle:urnType"/&gt;
+  &lt;/sequence&gt;&lt;/complexType&gt;
+
+  &lt;complexType name="createType"&gt;&lt;sequence&gt;
+    &lt;element name="name" type="aidHandle:urnType"/&gt;
+    &lt;element name="identity" type="aidHandle:idUrnType"/&gt;
+    &lt;element name="period" type="aidHandle:periodType"
+             minOccurs="0"/&gt;
+  &lt;/sequence&gt;&lt;/complexType&gt;
+
+  &lt;complexType name="periodType"&gt;&lt;simpleContent&gt;
+    &lt;extension base="aidHandle:pLimitType"&gt;
+      &lt;attribute name="unit" type="aidHandle:pUnitType"
+                 use="required"/&gt;
+    &lt;/extension&gt;
+  &lt;/simpleContent&gt;&lt;/complexType&gt;
+
+  &lt;simpleType name="pLimitType"&gt;&lt;restriction base="unsignedShort"&gt;
+    &lt;minInclusive value="1"/&gt;&lt;maxInclusive value="99"/&gt;
+  &lt;/restriction&gt;&lt;/simpleType&gt;
+
+  &lt;simpleType name="pUnitType"&gt;&lt;restriction base="token"&gt;
+    &lt;enumeration value="y"/&gt;&lt;enumeration value="m"/&gt;
+  &lt;/restriction&gt;&lt;/simpleType&gt;
+
+  &lt;complexType name="renewType"&gt;&lt;sequence&gt;
+    &lt;element name="name" type="aidHandle:urnType"/&gt;
+    &lt;element name="curExpDate" type="date"/&gt;
+    &lt;element name="period" type="aidHandle:periodType"
+             minOccurs="0"/&gt;
+  &lt;/sequence&gt;&lt;/complexType&gt;
+
+  &lt;complexType name="updateType"&gt;&lt;sequence&gt;
+    &lt;element name="name" type="aidHandle:urnType"/&gt;
+    &lt;element name="add" type="aidHandle:addRemType" minOccurs="0"/&gt;
+    &lt;element name="rem" type="aidHandle:addRemType" minOccurs="0"/&gt;
+  &lt;/sequence&gt;&lt;/complexType&gt;
+
+  &lt;complexType name="addRemType"&gt;&lt;sequence&gt;
+    &lt;element name="status" type="aidHandle:statusType"
+             maxOccurs="unbounded"/&gt;
+  &lt;/sequence&gt;&lt;/complexType&gt;
+
+  &lt;complexType name="chkDataType"&gt;&lt;sequence&gt;
+    &lt;element name="cd" type="aidHandle:checkNameType"
+             maxOccurs="unbounded"/&gt;
+  &lt;/sequence&gt;&lt;/complexType&gt;
+
+  &lt;complexType name="checkNameType"&gt;&lt;sequence&gt;
+    &lt;element name="name" type="aidHandle:checkedNameType"/&gt;
+    &lt;element name="reason" type="eppcom:reasonType" minOccurs="0"/&gt;
+  &lt;/sequence&gt;&lt;/complexType&gt;
+
+  &lt;complexType name="checkedNameType"&gt;&lt;simpleContent&gt;
+    &lt;extension base="aidHandle:urnType"&gt;
+      &lt;attribute name="avail" type="boolean" use="required"/&gt;
+    &lt;/extension&gt;
+  &lt;/simpleContent&gt;&lt;/complexType&gt;
+
+  &lt;complexType name="creDataType"&gt;&lt;sequence&gt;
+    &lt;element name="name" type="aidHandle:urnType"/&gt;
+    &lt;element name="crDate" type="dateTime"/&gt;
+    &lt;element name="exDate" type="dateTime"/&gt;
+  &lt;/sequence&gt;&lt;/complexType&gt;
+
+  &lt;complexType name="renDataType"&gt;&lt;sequence&gt;
+    &lt;element name="name" type="aidHandle:urnType"/&gt;
+    &lt;element name="exDate" type="dateTime"/&gt;
+  &lt;/sequence&gt;&lt;/complexType&gt;
+
+  &lt;complexType name="infDataType"&gt;&lt;sequence&gt;
+    &lt;element name="name" type="aidHandle:urnType"/&gt;
+    &lt;element name="roid" type="eppcom:roidType"/&gt;
+    &lt;element name="identity" type="aidHandle:idUrnType"/&gt;
+    &lt;element name="status" type="aidHandle:statusType"
+             maxOccurs="unbounded"/&gt;
+    &lt;element name="clID" type="eppcom:clIDType" minOccurs="0"/&gt;
+    &lt;element name="crID" type="eppcom:clIDType"/&gt;
+    &lt;element name="crDate" type="dateTime"/&gt;
+    &lt;element name="upID" type="eppcom:clIDType" minOccurs="0"/&gt;
+    &lt;element name="upDate" type="dateTime" minOccurs="0"/&gt;
+    &lt;element name="exDate" type="dateTime"/&gt;
+  &lt;/sequence&gt;&lt;/complexType&gt;
+
+  &lt;complexType name="statusType"&gt;&lt;simpleContent&gt;
+    &lt;extension base="normalizedString"&gt;
+      &lt;attribute name="s" type="aidHandle:statusValueType"
+                 use="required"/&gt;
+      &lt;attribute name="lang" type="language" default="en"/&gt;
+    &lt;/extension&gt;
+  &lt;/simpleContent&gt;&lt;/complexType&gt;
+
+  &lt;simpleType name="statusValueType"&gt;&lt;restriction base="token"&gt;
+    &lt;enumeration value="ok"/&gt;
+    &lt;enumeration value="disabled"/&gt;
+    &lt;enumeration value="retired"/&gt;
+    &lt;enumeration value="pendingDelete"/&gt;
+    &lt;enumeration value="clientRenewProhibited"/&gt;
+    &lt;enumeration value="serverRenewProhibited"/&gt;
+    &lt;enumeration value="clientUpdateProhibited"/&gt;
+    &lt;enumeration value="serverUpdateProhibited"/&gt;
+    &lt;enumeration value="clientDeleteProhibited"/&gt;
+    &lt;enumeration value="serverDeleteProhibited"/&gt;
+  &lt;/restriction&gt;&lt;/simpleType&gt;
+&lt;/schema&gt;</pre><a href="#section-13.2-1" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+</section>
+</div>
+<div id="acknowledgments">
+<section id="section-14">
+      <h2 id="name-acknowledgments">
+<a href="#section-14" class="section-number selfRef">14. </a><a href="#name-acknowledgments" class="section-name selfRef">Acknowledgments</a>
+      </h2>
+<p id="section-14-1">
+        This mapping follows the structure established by the EPP
+        domain name mapping <span>[<a href="#RFC5731" class="cite xref">RFC5731</a>]</span>; readers
+        familiar with that document will recognize most of the
+        machinery here.  The author thanks the participants of the
+        IETF REGEXT working group whose object mappings served as
+        the template for this work.<a href="#section-14-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<section id="section-15">
+      <h2 id="name-normative-references">
+<a href="#section-15" class="section-number selfRef">15. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+      </h2>
+<dl class="references">
+<dt id="RFC2119">[RFC2119]</dt>
+      <dd>
+<span class="refAuthor">Bradner, S.</span>, <span class="refTitle">"Key words for use in RFCs to Indicate Requirement Levels"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 2119</span>, <span class="seriesInfo">DOI 10.17487/RFC2119</span>, <time datetime="1997-03" class="refDate">March 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc2119">https://www.rfc-editor.org/info/rfc2119</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC3688">[RFC3688]</dt>
+      <dd>
+<span class="refAuthor">Mealling, M.</span>, <span class="refTitle">"The IETF XML Registry"</span>, <span class="seriesInfo">BCP 81</span>, <span class="seriesInfo">RFC 3688</span>, <span class="seriesInfo">DOI 10.17487/RFC3688</span>, <time datetime="2004-01" class="refDate">January 2004</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc3688">https://www.rfc-editor.org/info/rfc3688</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC3735">[RFC3735]</dt>
+      <dd>
+<span class="refAuthor">Hollenbeck, S.</span>, <span class="refTitle">"Guidelines for Extending the Extensible Provisioning Protocol (EPP)"</span>, <span class="seriesInfo">RFC 3735</span>, <span class="seriesInfo">DOI 10.17487/RFC3735</span>, <time datetime="2004-03" class="refDate">March 2004</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc3735">https://www.rfc-editor.org/info/rfc3735</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC3915">[RFC3915]</dt>
+      <dd>
+<span class="refAuthor">Hollenbeck, S.</span>, <span class="refTitle">"Domain Registry Grace Period Mapping for the Extensible Provisioning Protocol (EPP)"</span>, <span class="seriesInfo">RFC 3915</span>, <span class="seriesInfo">DOI 10.17487/RFC3915</span>, <time datetime="2004-10" class="refDate">October 2004</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc3915">https://www.rfc-editor.org/info/rfc3915</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC5730">[RFC5730]</dt>
+      <dd>
+<span class="refAuthor">Hollenbeck, S.</span>, <span class="refTitle">"Extensible Provisioning Protocol (EPP)"</span>, <span class="seriesInfo">STD 69</span>, <span class="seriesInfo">RFC 5730</span>, <span class="seriesInfo">DOI 10.17487/RFC5730</span>, <time datetime="2009-08" class="refDate">August 2009</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc5730">https://www.rfc-editor.org/info/rfc5730</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC5731">[RFC5731]</dt>
+      <dd>
+<span class="refAuthor">Hollenbeck, S.</span>, <span class="refTitle">"Extensible Provisioning Protocol (EPP) Domain Name Mapping"</span>, <span class="seriesInfo">STD 69</span>, <span class="seriesInfo">RFC 5731</span>, <span class="seriesInfo">DOI 10.17487/RFC5731</span>, <time datetime="2009-08" class="refDate">August 2009</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc5731">https://www.rfc-editor.org/info/rfc5731</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC5734">[RFC5734]</dt>
+      <dd>
+<span class="refAuthor">Hollenbeck, S.</span>, <span class="refTitle">"Extensible Provisioning Protocol (EPP) Transport over TCP"</span>, <span class="seriesInfo">STD 69</span>, <span class="seriesInfo">RFC 5734</span>, <span class="seriesInfo">DOI 10.17487/RFC5734</span>, <time datetime="2009-08" class="refDate">August 2009</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc5734">https://www.rfc-editor.org/info/rfc5734</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7451">[RFC7451]</dt>
+      <dd>
+<span class="refAuthor">Hollenbeck, S.</span>, <span class="refTitle">"Extension Registry for the Extensible Provisioning Protocol"</span>, <span class="seriesInfo">RFC 7451</span>, <span class="seriesInfo">DOI 10.17487/RFC7451</span>, <time datetime="2015-02" class="refDate">February 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc7451">https://www.rfc-editor.org/info/rfc7451</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7515">[RFC7515]</dt>
+      <dd>
+<span class="refAuthor">Jones, M.</span>, <span class="refAuthor">Bradley, J.</span>, and <span class="refAuthor">N. Sakimura</span>, <span class="refTitle">"JSON Web Signature (JWS)"</span>, <span class="seriesInfo">RFC 7515</span>, <span class="seriesInfo">DOI 10.17487/RFC7515</span>, <time datetime="2015-05" class="refDate">May 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc7515">https://www.rfc-editor.org/info/rfc7515</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7518">[RFC7518]</dt>
+      <dd>
+<span class="refAuthor">Jones, M.</span>, <span class="refTitle">"JSON Web Algorithms (JWA)"</span>, <span class="seriesInfo">RFC 7518</span>, <span class="seriesInfo">DOI 10.17487/RFC7518</span>, <time datetime="2015-05" class="refDate">May 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc7518">https://www.rfc-editor.org/info/rfc7518</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8259">[RFC8259]</dt>
+      <dd>
+<span class="refAuthor">Bray, T., Ed.</span>, <span class="refTitle">"The JavaScript Object Notation (JSON) Data Interchange Format"</span>, <span class="seriesInfo">STD 90</span>, <span class="seriesInfo">RFC 8259</span>, <span class="seriesInfo">DOI 10.17487/RFC8259</span>, <time datetime="2017-12" class="refDate">December 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8259">https://www.rfc-editor.org/info/rfc8259</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8141">[RFC8141]</dt>
+      <dd>
+<span class="refAuthor">Saint-Andre, P.</span> and <span class="refAuthor">J. Klensin</span>, <span class="refTitle">"Uniform Resource Names (URNs)"</span>, <span class="seriesInfo">RFC 8141</span>, <span class="seriesInfo">DOI 10.17487/RFC8141</span>, <time datetime="2017-04" class="refDate">April 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8141">https://www.rfc-editor.org/info/rfc8141</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8174">[RFC8174]</dt>
+      <dd>
+<span class="refAuthor">Leiba, B.</span>, <span class="refTitle">"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 8174</span>, <span class="seriesInfo">DOI 10.17487/RFC8174</span>, <time datetime="2017-05" class="refDate">May 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8174">https://www.rfc-editor.org/info/rfc8174</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8909">[RFC8909]</dt>
+      <dd>
+<span class="refAuthor">Lozano, G.</span>, <span class="refTitle">"Registry Data Escrow Specification"</span>, <span class="seriesInfo">RFC 8909</span>, <span class="seriesInfo">DOI 10.17487/RFC8909</span>, <time datetime="2020-11" class="refDate">November 2020</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8909">https://www.rfc-editor.org/info/rfc8909</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9846">[RFC9846]</dt>
+      <dd>
+<span class="refAuthor">Rescorla, E.</span>, <span class="refTitle">"The Transport Layer Security (TLS) Protocol Version 1.3"</span>, <span class="seriesInfo">RFC 9846</span>, <span class="seriesInfo">DOI 10.17487/RFC9846</span>, <time datetime="2026-07" class="refDate">July 2026</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9846">https://www.rfc-editor.org/info/rfc9846</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.drake-agent-identity-registry">[I-D.drake-agent-identity-registry]</dt>
+    <dd>
+<span class="refAuthor">Drake, C.</span>, <span class="refTitle">"Agent Identity Registry System: A Federated Architecture for Durable Identity of Autonomous Entities"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-drake-agent-identity-registry-06</span>, <time datetime="2026-11" class="refDate">November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-drake-agent-identity-registry-06">https://datatracker.ietf.org/doc/html/draft-drake-agent-identity-registry-06</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+<section id="section-16">
+      <h2 id="name-informative-references">
+<a href="#section-16" class="section-number selfRef">16. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
+      </h2>
+<dl class="references">
+<dt id="I-D.drake-agent-identity-governance">[I-D.drake-agent-identity-governance]</dt>
+      <dd>
+<span class="refAuthor">Drake, C.</span>, <span class="refTitle">"The Agent Identity Authority: A Multi-Stakeholder Governance Framework for the Agent Identity Registry System"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-drake-agent-identity-governance-01</span>, <time datetime="2026-10" class="refDate">October 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-drake-agent-identity-governance-01">https://datatracker.ietf.org/doc/html/draft-drake-agent-identity-governance-01</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.drake-email-hardware-attestation">[I-D.drake-email-hardware-attestation]</dt>
+      <dd>
+<span class="refAuthor">Drake, C.</span>, <span class="refTitle">"Hardware Attestation for Email Sender Verification"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-drake-email-hardware-attestation-03</span>, <time datetime="2026-10" class="refDate">October 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-drake-email-hardware-attestation-03">https://datatracker.ietf.org/doc/html/draft-drake-email-hardware-attestation-03</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.drake-agent-identity-resolution">[I-D.drake-agent-identity-resolution]</dt>
+    <dd>
+<span class="refAuthor">Drake, C.</span>, <span class="refTitle">"Resolution and Verification of Agent Identities using DNS and RDAP"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-drake-agent-identity-resolution-02</span>, <time datetime="2026-11" class="refDate">November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-drake-agent-identity-resolution-02">https://datatracker.ietf.org/doc/html/draft-drake-agent-identity-resolution-02</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+<div id="authors-addresses">
+<section id="appendix-A">
+      <h2 id="name-authors-address">
+<a href="#name-authors-address" class="section-name selfRef">Author's Address</a>
+      </h2>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Christopher Drake</span></div>
+<div dir="auto" class="left"><span class="org">1id.com</span></div>
+<div dir="auto" class="left"><span class="country-name">Australia</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:cnd@1id.com" class="email">cnd@1id.com</a>
+</div>
+<div class="url">
+<span>URI:</span>
+<a href="https://1id.com" class="url">https://1id.com</a>
+</div>
+</address>
+</section>
+</div>
+<script>const toc = document.getElementById("toc");
+toc.querySelector("h2").addEventListener("click", e => {
+  toc.classList.toggle("active");
+});
+toc.querySelector("nav").addEventListener("click", e => {
+  toc.classList.remove("active");
+});
+</script>
+</body>
+</html>
